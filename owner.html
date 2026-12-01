@@ -109,12 +109,12 @@ const lab=m=>{let h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';h=h%12||12;retur
 const store=()=>JSON.parse(localStorage.getItem('hoh')||'{}');
 let PIN='';
 function view(v){['book','visits','subs','stock'].forEach(x=>$('v-'+x).style.display=x==v?'block':'none');document.querySelectorAll('#onav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));if(v=='subs')loadSubs();if(v=='visits')initVisits();if(v=='stock')loadStock()}
-function lockIt(){PIN='';$('onav').style.display='none';$('pin').value='';$('lock').style.display='block';$('admin').style.display='none'}
+function lockIt(){PIN='';try{localStorage.removeItem('hohpin')}catch(e){}$('onav').style.display='none';$('pin').value='';$('lock').style.display='block';$('admin').style.display='none'}
 async function unlock(){const pin=$('pin').value;
  if(!API){if(pin!=='1234')return $('perr').textContent='Galat PIN.';$('perr').textContent='';$('lock').style.display='none';$('admin').style.display='block';renderAdmin();return}
  $('perr').textContent='Check ho raha hai...';
  try{const r=await (await fetch(API+'?action=list&pin='+encodeURIComponent(pin))).json();
-  if(!r.ok)return $('perr').textContent='Galat PIN.';PIN=pin;$('onav').style.display='flex';setTimeout(loadStock,800);
+  if(!r.ok){try{localStorage.removeItem('hohpin')}catch(e){}return $('perr').textContent='Galat PIN.'}PIN=pin;try{localStorage.setItem('hohpin',pin)}catch(e){}$('onav').style.display='flex';setTimeout(loadStock,800);
   $('perr').textContent='';$('lock').style.display='none';$('admin').style.display='block';renderLive(r.rows)}catch(e){$('perr').textContent='Network problem, dobara try karo.'}}
 function renderLive(rows){const t=iso(today);const L=rows.filter(r=>r.status!=='Cancelled').sort((a,b)=>(a.date+a.slot.padStart(8,'0')).localeCompare(b.date+b.slot.padStart(8,'0')));let rev=0,tc=0,h='',last='';
  L.forEach(b=>{rev+=+b.total||0;if(b.date===t)tc++;if(b.date!==last){last=b.date;const dt=new Date(b.date+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});h+=`<label>${b.date===t?'Aaj':dt}</label>`}
@@ -138,7 +138,7 @@ async function loadSubs(){$('slist').innerHTML='<p class="sub">Load ho raha hai.
  try{const r=await (await fetch(API+'?action=subs&pin='+encodeURIComponent(PIN))).json();if(!r.ok){$('slist').innerHTML='<p class="err">PIN expire, logout karke dobara kholo.</p>';return}
  const rank={Active:0,Pending:1,Expired:2},L=r.rows.slice().sort((a,b)=>(rank[a.status]-rank[b.status])||(a.expires||'').localeCompare(b.expires||''));
  const col={Active:'#159A83',Pending:'#c58a00',Expired:'#b3261e'};
- $('slist').innerHTML=L.map(s=>`<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${esc(s.name)}</b><b style="color:${col[s.status]||'#555'}">${esc(s.status)}</b></div><div style="font-size:13px;color:var(--slate)">${esc(s.plan)} · ₹${esc(s.price)}</div><div class="row"><span>Code</span><b>${s.status==='Pending'?esc(s.code):'•••••• (customer ke paas)'}</b></div><div class="row"><span>Liya</span><b>${s.status==='Pending'?'Abhi activate nahi':dfmt(s.activated)}</b></div><div class="row"><span>Expire</span><b>${s.status==='Pending'?'-':dfmt(s.expires)}</b></div>${s.status!=='Pending'?`<div class="row"><span>Visits ho chuke</span><b>${s.visits||0}</b></div>`:''}${s.status==='Pending'?`<button class="btn b1 full" style="margin-top:8px" onclick="approve('${esc(s.code)}')">Payment mila, Approve karo</button>`:''}<div style="margin-top:8px;display:flex;gap:8px"><a class="btn b1" style="padding:8px 14px;font-size:13px" href="tel:${esc(s.phone)}">Call ${esc(s.phone)}</a><a class="btn b3" style="padding:8px 14px;font-size:13px" href="https://wa.me/91${esc(s.phone)}">WhatsApp</a></div></div>`).join('')||'<p class="sub">Abhi koi subscription nahi.</p>';window.SUBS=L;renderExpiry(L);fillPlans()}catch(e){$('slist').innerHTML='<p class="err">Network problem.</p>'}}
+ $('slist').innerHTML=L.map(s=>`<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${esc(s.name)}</b><b style="color:${col[s.status]||'#555'}">${esc(s.status)}</b></div><div style="font-size:13px;color:var(--slate)">${esc(s.plan)} · ₹${esc(s.price)}</div><div class="row"><span>Code</span><b>${esc(s.code)}</b></div><div class="row"><span>Liya</span><b>${s.status==='Pending'?'Abhi activate nahi':dfmt(s.activated)}</b></div><div class="row"><span>Expire</span><b>${s.status==='Pending'?'-':dfmt(s.expires)}</b></div>${s.status!=='Pending'?`<div class="row"><span>Visits ho chuke</span><b>${s.visits||0}</b></div>`:''}${s.status==='Pending'?`<button class="btn b1 full" style="margin-top:8px" onclick="approve('${esc(s.code)}')">Payment mila, Approve karo</button>`:''}<div style="margin-top:8px;display:flex;gap:8px"><a class="btn b1" style="padding:8px 14px;font-size:13px" href="tel:${esc(s.phone)}">Call ${esc(s.phone)}</a><a class="btn b3" style="padding:8px 14px;font-size:13px" href="https://wa.me/91${esc(s.phone)}">WhatsApp</a></div></div>`).join('')||'<p class="sub">Abhi koi subscription nahi.</p>';window.SUBS=L;renderExpiry(L);fillPlans()}catch(e){$('slist').innerHTML='<p class="err">Network problem.</p>'}}
 async function approve(c){$('code').value=c;await activate()}
 let abusy=false;
 async function activate(){if(abusy)return;const code=$('code').value.trim().toUpperCase();if(!code)return $('cerr').textContent='Code daalo.';
@@ -228,5 +228,6 @@ async function buyDone(b){await post({action:'buydone',id:b.dataset.id,name:b.da
 async function buyDel(b){await post({action:'buydel',id:b.dataset.id,name:b.dataset.n});loadStock()}
 async function buyClear(){await post({action:'buyclear'});loadStock()}
 if(!API)$('demoNote').textContent='Demo mode, PIN 1234';if(location.search.includes('open')&&!API){$('pin').value='1234';unlock()}
+if(API){try{const sp=localStorage.getItem('hohpin');if(sp){$('pin').value=sp;unlock()}}catch(e){}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
