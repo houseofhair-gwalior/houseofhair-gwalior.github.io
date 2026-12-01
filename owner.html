@@ -49,6 +49,10 @@ select,input[type=date],input[type=text],input[type=tel],input[type=password]{wi
 .nav button i{display:block;font-style:normal;font-size:20px}
 .nav button.on{color:var(--teal);font-weight:800}
 .note{font-size:12px;background:#fff7e0;border:1px solid #f0dc9a;border-radius:10px;padding:8px 10px;margin-bottom:12px;color:#6b5a1a}
+.svg{font-size:12px;font-weight:700;color:var(--slate);margin:8px 0 6px}
+.svchip{display:inline-flex;align-items:center;padding:8px 13px;border:1.5px solid #cfd8e4;border-radius:20px;margin:0 6px 6px 0;font-size:13px;background:#fff;cursor:pointer;user-select:none}
+.svchip input{display:none}
+.svchip:has(input:checked){border-color:var(--teal);background:#e6f7f4;color:var(--teal);font-weight:700}
 </style></head><body><div id="app">
 <div class="top"><div class="logo">HOUSE <span>OF</span> HAIR · OWNER</div></div>
 <div class="tab on" id="t-owner">
@@ -99,7 +103,7 @@ select,input[type=date],input[type=text],input[type=tel],input[type=password]{wi
 <div class="card"><h3>Saara stock</h3><div id="stl"></div></div></div>
 <div id="v-staff" style="display:none"><h2>Staff kaam</h2><p class="sub">Hair patch ke alawa jo kaam (haircut, shaving, massage...) staff kare, yahan likho. Commission apne aap jud jayega.</p>
 <div class="card"><h3>Naya kaam</h3><label style="margin-top:0">Kisne kiya</label><select id="fst" onchange="fstCh()"></select><input type="text" id="fsn" placeholder="Staff ka naam" style="display:none;margin-top:6px">
-<label>Kaam</label><select id="fsv" onchange="fsvCh()"><option>Haircut</option><option>Shaving</option><option>Massage</option><option>Haircut + Shaving</option><option>Facial</option><option value="__o">Dusra (naam likho)</option></select><input type="text" id="fso" placeholder="Kaam ka naam" style="display:none;margin-top:6px">
+<label>Kaam (ek ya zyada chuno)</label><div id="fsv" style="margin-top:2px"></div><input type="text" id="fso" placeholder="Dusre kaam ka naam" style="display:none;margin-top:6px">
 <label>Kitne paise mile (₹)</label><input type="tel" id="fam" placeholder="Amount" oninput="fcalc()">
 <label>Commission (%)</label><input type="tel" id="frt" value="10" oninput="fcalc()"><p class="legend" id="fcm" style="margin-top:6px"></p>
 <div class="err" id="ferr"></div><button class="btn b1 full" onclick="staffAdd()">Kaam likho</button></div>
@@ -237,13 +241,16 @@ async function buyClear(){await post({action:'buyclear'});loadStock()}
 if(!API)$('demoNote').textContent='Demo mode, PIN 1234';if(location.search.includes('open')&&!API){$('pin').value='1234';unlock()}
 
 function fstCh(){$('fsn').style.display=$('fst').value==='__n'?'block':'none';const r=(window.STF_RATES||{})[$('fst').value.toLowerCase()];if(r!=null&&$('fst').value!=='__n')$('frt').value=r;fcalc()}
-function fsvCh(){$('fso').style.display=$('fsv').value==='__o'?'block':'none'}
+const SVLIST=[['Hair',['Haircut','Hairstyle','Head massage','Hair colour','Hair spa',"L'Oreal hair spa"]],['Face',['Shaving clean','Shaving set','Face massage','Face massage radiant gold','Face scrub','D-tan Raga','D-tan O3+','Facial aroma gold','Facial vedic line']]];
+function buildSv(){$('fsv').innerHTML=SVLIST.map(p=>'<div class="svg">'+p[0]+'</div>'+p[1].map(x=>'<label class="svchip"><input type="checkbox" value="'+x+'" onchange="fsvCh()">'+x+'</label>').join('')).join('')+'<div class="svg">Aur kuch?</div><label class="svchip"><input type="checkbox" value="__o" onchange="fsvCh()">Dusra kaam</label>'}
+buildSv();
+function fsvCh(){$('fso').style.display=[...$('fsv').querySelectorAll('input:checked')].some(c=>c.value==='__o')?'block':'none'}
 function fcalc(){const a=Number($('fam').value)||0,r=Number($('frt').value)||0;$('fcm').textContent=a?'Commission: ₹'+(Math.round(a*r)/100):''}
 async function loadStaff(){if(!$('fmo').value)$('fmo').value=iso(today).slice(0,7);try{const r=await (await fetch(API+'?action=staff&pin='+encodeURIComponent(PIN)+'&month='+$('fmo').value)).json();if(!r.ok)return;window.STF_RATES=r.rates;const cur=$('fst').value;$('fst').innerHTML=r.names.map(n=>'<option>'+esc(n)+'</option>').join('')+'<option value="__n">+ Naya staff (naam likho)</option>';if([...$('fst').options].some(o=>o.value===cur))$('fst').value=cur;fstCh();
  $('fsum').innerHTML='<a href="#"><small>Total kaam</small>₹'+r.work+'</a><a href="#"><small>Total commission</small>₹'+r.commission+'</a>'+r.summary.map(x=>'<a href="#"><small>'+esc(x.staff)+' ('+x.jobs+' kaam, ₹'+x.work+')</small>₹'+x.commission+'</a>').join('');
  $('fsl').innerHTML=r.rows.length?r.rows.map(x=>`<div class="row"><span>${esc(x.staff)} · ${esc(x.service)}<small>${dfmt(x.date)} · ₹${x.amount} @ ${x.rate}%</small></span><span><b>₹${x.commission}</b> <a href="#" data-id="${x.id}" data-n="${esc(x.staff)}" onclick="staffDel(this);return false" style="color:#C0392B;font-size:12px">hatao</a></span></div>`).join(''):'<p class="sub" style="margin-top:10px">Is mahine koi kaam nahi likha.</p>'}catch(e){}}
-async function staffAdd(){const st=$('fst').value==='__n'?$('fsn').value.trim():$('fst').value,sv=$('fsv').value==='__o'?$('fso').value.trim():$('fsv').value;$('ferr').style.color='';if(!st)return $('ferr').textContent='Staff ka naam daalo.';if(!sv)return $('ferr').textContent='Kaam ka naam daalo.';if(!(Number($('fam').value)>0))return $('ferr').textContent='Amount daalo.';
- $('ferr').textContent='Save ho raha hai...';try{const r=await post({action:'staffadd',staff:st,service:sv,amount:$('fam').value,rate:$('frt').value,date:iso(today)});if(r.ok){$('ferr').style.color='#159A83';$('ferr').textContent='Likh liya: '+st+' · '+sv;['fam','fsn','fso'].forEach(i=>$(i).value='');$('fcm').textContent='';loadStaff()}else $('ferr').textContent='Save nahi hua.'}catch(x){$('ferr').textContent='Network problem.'}}
+async function staffAdd(){const st=$('fst').value==='__n'?$('fsn').value.trim():$('fst').value;const sel=[...$('fsv').querySelectorAll('input:checked')].map(c=>c.value);let sv=sel.filter(v=>v!=='__o').join(' + ');if(sel.includes('__o')){const o=$('fso').value.trim();if(o)sv=sv?sv+' + '+o:o}$('ferr').style.color='';if(!st)return $('ferr').textContent='Staff ka naam daalo.';if(!sv)return $('ferr').textContent='Kaam chuno.';if(!(Number($('fam').value)>0))return $('ferr').textContent='Amount daalo.';
+ $('ferr').textContent='Save ho raha hai...';try{const r=await post({action:'staffadd',staff:st,service:sv,amount:$('fam').value,rate:$('frt').value,date:iso(today)});if(r.ok){$('ferr').style.color='#159A83';$('ferr').textContent='Likh liya: '+st+' · '+sv;['fam','fsn','fso'].forEach(i=>$(i).value='');$('fcm').textContent='';$('fsv').querySelectorAll('input:checked').forEach(c=>c.checked=false);$('fso').style.display='none';loadStaff()}else $('ferr').textContent='Save nahi hua.'}catch(x){$('ferr').textContent='Network problem.'}}
 async function staffDel(b){if(!confirm('Ye entry hatani hai?'))return;await post({action:'staffdel',id:b.dataset.id,staff:b.dataset.n});loadStaff()}
 if(API){try{const sp=localStorage.getItem('hohpin');if(sp){$('pin').value=sp;unlock()}}catch(e){}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
