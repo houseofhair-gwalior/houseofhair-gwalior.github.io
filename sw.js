@@ -1,1 +1,2 @@
-self.addEventListener('install',e=>e.waitUntil(caches.open('hoh1').then(c=>c.addAll(['owner.html','manifest.json','icon.svg']))));self.addEventListener('fetch',e=>e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))));
+self.addEventListener('install',e=>self.skipWaiting());
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});
