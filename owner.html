@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HoH Owner</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14243A">
+<title>HoH Owner</title><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#14243A">
 <style>
 :root{--navy:#14243A;--teal:#159A83;--tealL:#3fd1b6;--off:#F4F6FA;--slate:#5B6B80;--ink:#0b1626}
 body.gold{--navy:#0E0E0E;--teal:#C9A24B;--tealL:#E3C16F;--off:#F6F1E6;--slate:#6B6455}
@@ -57,9 +57,14 @@ select,input[type=date],input[type=text],input[type=tel],input[type=password]{wi
 <div class="err" id="perr"></div><button class="btn b1 full" onclick="unlock()">Kholo</button>
 <p class="legend" id="demoNote" style="margin-top:12px"></p></div>
 <div id="admin" style="display:none">
-<h2>Bookings</h2><p class="sub">Customers ki saari appointments.</p>
-<div class="quick" id="stats"></div><div id="blist"></div>
+<div id="v-book"><h2>Bookings</h2><p class="sub">Customers ki saari appointments.</p>
+<div class="quick" id="stats"></div><div id="blist"></div></div>
+<div id="v-subs" style="display:none"><h2>Subscriptions</h2><p class="sub">Customer ka code daalo, subscription chalu ho jayegi.</p>
+<div class="card"><label style="margin-top:0">Customer ka code</label><input type="text" id="code" placeholder="HOH-XXXXXX" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px">
+<div class="err" id="cerr"></div><button class="btn b1 full" onclick="activate()">Chalu karo</button></div>
+<div id="slist"></div></div>
 <button class="btn b3 full" onclick="lockIt()">Logout</button></div></div></div>
+<div class="nav" id="onav" style="display:none"><button class="on" data-v="book" onclick="view('book')"><i>▦</i>Bookings</button><button data-v="subs" onclick="view('subs')"><i>★</i>Subscriptions</button></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbzjlukaAkZDCw11YE8kr-aFldhhcfts9eU2MuAqVoSGC57ShZ7pk7tmPLAwvz85bJtzsw/exec';
 const $=id=>document.getElementById(id);
@@ -67,12 +72,14 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const today=new Date();
 const lab=m=>{let h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+ap};
 const store=()=>JSON.parse(localStorage.getItem('hoh')||'{}');
-function lockIt(){$('pin').value='';$('lock').style.display='block';$('admin').style.display='none'}
+let PIN='';
+function view(v){['book','subs'].forEach(x=>$('v-'+x).style.display=x==v?'block':'none');document.querySelectorAll('#onav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));if(v=='subs')loadSubs()}
+function lockIt(){PIN='';$('onav').style.display='none';$('pin').value='';$('lock').style.display='block';$('admin').style.display='none'}
 async function unlock(){const pin=$('pin').value;
  if(!API){if(pin!=='1234')return $('perr').textContent='Galat PIN.';$('perr').textContent='';$('lock').style.display='none';$('admin').style.display='block';renderAdmin();return}
  $('perr').textContent='Check ho raha hai...';
  try{const r=await (await fetch(API+'?action=list&pin='+encodeURIComponent(pin))).json();
-  if(!r.ok)return $('perr').textContent='Galat PIN.';
+  if(!r.ok)return $('perr').textContent='Galat PIN.';PIN=pin;$('onav').style.display='flex';
   $('perr').textContent='';$('lock').style.display='none';$('admin').style.display='block';renderLive(r.rows)}catch(e){$('perr').textContent='Network problem, dobara try karo.'}}
 function renderLive(rows){const t=iso(today);const L=rows.filter(r=>r.status!=='Cancelled').sort((a,b)=>(a.date+a.slot.padStart(8,'0')).localeCompare(b.date+b.slot.padStart(8,'0')));let rev=0,tc=0,h='',last='';
  L.forEach(b=>{rev+=+b.total||0;if(b.date===t)tc++;if(b.date!==last){last=b.date;const dt=new Date(b.date+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});h+=`<label>${b.date===t?'Aaj':dt}</label>`}
@@ -90,6 +97,19 @@ function renderAdmin(){seedDemo();const s=store(),days=Object.keys(s).sort();let
   return `<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${lab(b.m)} · ${b.n}</b><b>₹${tot}</b></div><div style="font-size:13px;color:var(--slate)">${b.sel.map(x=>x.split('|')[0]).join(', ')}</div><div style="margin-top:10px;display:flex;gap:8px"><a class="btn b1" style="padding:8px 14px;font-size:13px" href="tel:${b.p}">Call ${b.p}</a><a class="btn b3" style="padding:8px 14px;font-size:13px" href="https://wa.me/91${b.p}">WhatsApp</a></div></div>`}).join('')});
  $('stats').innerHTML=`<a href="#"><small>Aaj</small>${tc} bookings</a><a href="#"><small>Kul</small>${all} bookings</a><a href="#" style="grid-column:span 2"><small>Expected kamaai (rate chart ke hisab se)</small>₹${rev}</a>`;
  $('blist').innerHTML=h||'<p class="sub">Abhi koi booking nahi.</p>'}
+
+const dfmt=s=>s?new Date(s+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'-';
+async function loadSubs(){$('slist').innerHTML='<p class="sub">Load ho raha hai...</p>';
+ try{const r=await (await fetch(API+'?action=subs&pin='+encodeURIComponent(PIN))).json();if(!r.ok){$('slist').innerHTML='<p class="err">PIN expire, logout karke dobara kholo.</p>';return}
+ const rank={Active:0,Pending:1,Expired:2},L=r.rows.slice().sort((a,b)=>(rank[a.status]-rank[b.status])||(a.expires||'').localeCompare(b.expires||''));
+ const col={Active:'#159A83',Pending:'#c58a00',Expired:'#b3261e'};
+ $('slist').innerHTML=L.map(s=>`<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${s.name}</b><b style="color:${col[s.status]||'#555'}">${s.status}</b></div><div style="font-size:13px;color:var(--slate)">${s.plan} · ₹${s.price}</div><div class="row"><span>Code</span><b>${s.code}</b></div><div class="row"><span>Liya</span><b>${s.status==='Pending'?'Abhi activate nahi':dfmt(s.activated)}</b></div><div class="row"><span>Expire</span><b>${s.status==='Pending'?'-':dfmt(s.expires)}</b></div><div style="margin-top:8px;display:flex;gap:8px"><a class="btn b1" style="padding:8px 14px;font-size:13px" href="tel:${s.phone}">Call ${s.phone}</a><a class="btn b3" style="padding:8px 14px;font-size:13px" href="https://wa.me/91${s.phone}">WhatsApp</a></div></div>`).join('')||'<p class="sub">Abhi koi subscription nahi.</p>'}catch(e){$('slist').innerHTML='<p class="err">Network problem.</p>'}}
+let abusy=false;
+async function activate(){if(abusy)return;const code=$('code').value.trim().toUpperCase();if(!code)return $('cerr').textContent='Code daalo.';
+ abusy=true;$('cerr').style.color='';$('cerr').textContent='Check ho raha hai...';
+ try{const r=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'activate',pin:PIN,code})})).json();abusy=false;
+ if(r.ok){$('cerr').style.color='#159A83';$('cerr').textContent='Chalu ho gayi: '+r.row.name+', '+r.row.plan+', expire '+dfmt(r.row.expires);$('code').value='';loadSubs()}
+ else $('cerr').textContent=r.error==='already used'?'Ye code pehle use ho chuka hai ('+r.row.name+').':r.error==='code not found'?'Code nahi mila, dobara check karo.':'Kuch gadbad hui.'}catch(e){abusy=false;$('cerr').textContent='Network problem.'}}
 if(!API)$('demoNote').textContent='Demo mode, PIN 1234';if(location.search.includes('open')&&!API){$('pin').value='1234';unlock()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
