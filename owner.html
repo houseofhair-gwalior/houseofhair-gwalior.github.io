@@ -90,7 +90,6 @@ select,input[type=date],input[type=text],input[type=tel],input[type=password]{wi
 <div id="vpanel"></div>
 <div class="card" id="sexp" style="display:none"><h3>Jaldi khatam hone wali (30 din)</h3><div id="sexl"></div></div>
 <div id="slist"></div></div>
-<button class="btn b3 full" onclick="lockIt()">Logout</button></div></div></div>
 <div id="v-stock" style="display:none"><h2>Stock</h2><p class="sub">Dukan ka saaman (tape, serum, etc). Kam hone par yahan aur email pe reminder aayega.</p>
 <div class="card" id="lowc" style="display:none"><h3 style="color:#C0392B">Kam stock</h3><div id="lowl"></div></div>
 <div class="card"><h3>Buy list (market jaate waqt)</h3><div style="display:flex;gap:8px"><input type="text" id="bn" placeholder="Item ka naam" style="flex:2"><input type="text" id="bq" placeholder="Kitna" style="flex:1"></div><button class="btn b1 full" style="margin-top:8px" onclick="buyAdd()">Buy list me add karo</button><div id="buyl" style="margin-top:10px"></div></div>
@@ -98,6 +97,7 @@ select,input[type=date],input[type=text],input[type=tel],input[type=password]{wi
 <label>Abhi kitna hai</label><input type="tel" id="sq" placeholder="Quantity"><label>Kam hone ka alert (is se kam/barabar pe reminder)</label><input type="tel" id="sm" placeholder="Jaise 3">
 <label>Unit</label><input type="text" id="su" placeholder="pcs, bottle, roll" value="pcs"><div class="err" id="serr"></div><button class="btn b1 full" onclick="stockAdd()">Item add karo</button></div>
 <div class="card"><h3>Saara stock</h3><div id="stl"></div></div></div>
+<button class="btn b3 full" onclick="lockIt()">Logout</button></div></div></div>
 <div class="nav" id="onav" style="display:none"><button class="on" data-v="book" onclick="view('book')"><i>▦</i>Bookings</button><button data-v="visits" onclick="view('visits')"><i>✎</i>Visits</button><button data-v="subs" onclick="view('subs')"><i>★</i>Subscriptions</button><button data-v="stock" onclick="view('stock')"><i>▤</i>Stock<b id="sbadge" style="display:none;background:#C0392B;color:#fff;border-radius:9px;font-size:10px;padding:1px 6px;margin-left:3px"></b></button></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbzjlukaAkZDCw11YE8kr-aFldhhcfts9eU2MuAqVoSGC57ShZ7pk7tmPLAwvz85bJtzsw/exec';
