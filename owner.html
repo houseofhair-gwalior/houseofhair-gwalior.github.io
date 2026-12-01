@@ -59,9 +59,9 @@ select,input[type=date],input[type=text],input[type=tel],input[type=password]{wi
 <div id="admin" style="display:none">
 <div id="v-book"><h2>Bookings</h2><p class="sub">Customers ki saari appointments.</p>
 <div class="quick" id="stats"></div><div id="blist"></div></div>
-<div id="v-subs" style="display:none"><h2>Subscriptions</h2><p class="sub">Customer ka code daalo, subscription chalu ho jayegi.</p>
+<div id="v-subs" style="display:none"><h2>Subscriptions</h2><p class="sub">Payment aane ke baad approve karo, tab subscription chalu hogi. Code daal ke bhi approve kar sakte ho.</p>
 <div class="card"><label style="margin-top:0">Customer ka code</label><input type="text" id="code" placeholder="HOH-XXXXXX" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px">
-<div class="err" id="cerr"></div><button class="btn b1 full" onclick="activate()">Chalu karo</button></div>
+<div class="err" id="cerr"></div><button class="btn b1 full" onclick="activate()">Approve karo</button></div>
 <div id="slist"></div></div>
 <button class="btn b3 full" onclick="lockIt()">Logout</button></div></div></div>
 <div class="nav" id="onav" style="display:none"><button class="on" data-v="book" onclick="view('book')"><i>▦</i>Bookings</button><button data-v="subs" onclick="view('subs')"><i>★</i>Subscriptions</button></div>
@@ -103,7 +103,8 @@ async function loadSubs(){$('slist').innerHTML='<p class="sub">Load ho raha hai.
  try{const r=await (await fetch(API+'?action=subs&pin='+encodeURIComponent(PIN))).json();if(!r.ok){$('slist').innerHTML='<p class="err">PIN expire, logout karke dobara kholo.</p>';return}
  const rank={Active:0,Pending:1,Expired:2},L=r.rows.slice().sort((a,b)=>(rank[a.status]-rank[b.status])||(a.expires||'').localeCompare(b.expires||''));
  const col={Active:'#159A83',Pending:'#c58a00',Expired:'#b3261e'};
- $('slist').innerHTML=L.map(s=>`<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${s.name}</b><b style="color:${col[s.status]||'#555'}">${s.status}</b></div><div style="font-size:13px;color:var(--slate)">${s.plan} · ₹${s.price}</div><div class="row"><span>Code</span><b>${s.code}</b></div><div class="row"><span>Liya</span><b>${s.status==='Pending'?'Abhi activate nahi':dfmt(s.activated)}</b></div><div class="row"><span>Expire</span><b>${s.status==='Pending'?'-':dfmt(s.expires)}</b></div><div style="margin-top:8px;display:flex;gap:8px"><a class="btn b1" style="padding:8px 14px;font-size:13px" href="tel:${s.phone}">Call ${s.phone}</a><a class="btn b3" style="padding:8px 14px;font-size:13px" href="https://wa.me/91${s.phone}">WhatsApp</a></div></div>`).join('')||'<p class="sub">Abhi koi subscription nahi.</p>'}catch(e){$('slist').innerHTML='<p class="err">Network problem.</p>'}}
+ $('slist').innerHTML=L.map(s=>`<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${s.name}</b><b style="color:${col[s.status]||'#555'}">${s.status}</b></div><div style="font-size:13px;color:var(--slate)">${s.plan} · ₹${s.price}</div><div class="row"><span>Code</span><b>${s.code}</b></div><div class="row"><span>Liya</span><b>${s.status==='Pending'?'Abhi activate nahi':dfmt(s.activated)}</b></div><div class="row"><span>Expire</span><b>${s.status==='Pending'?'-':dfmt(s.expires)}</b></div>${s.status==='Pending'?`<button class="btn b1 full" style="margin-top:8px" onclick="approve('${s.code}')">Payment mila, Approve karo</button>`:''}<div style="margin-top:8px;display:flex;gap:8px"><a class="btn b1" style="padding:8px 14px;font-size:13px" href="tel:${s.phone}">Call ${s.phone}</a><a class="btn b3" style="padding:8px 14px;font-size:13px" href="https://wa.me/91${s.phone}">WhatsApp</a></div></div>`).join('')||'<p class="sub">Abhi koi subscription nahi.</p>'}catch(e){$('slist').innerHTML='<p class="err">Network problem.</p>'}}
+async function approve(c){$('code').value=c;await activate()}
 let abusy=false;
 async function activate(){if(abusy)return;const code=$('code').value.trim().toUpperCase();if(!code)return $('cerr').textContent='Code daalo.';
  abusy=true;$('cerr').style.color='';$('cerr').textContent='Check ho raha hai...';
