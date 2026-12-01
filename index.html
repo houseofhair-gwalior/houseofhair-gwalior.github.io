@@ -97,6 +97,21 @@ select,input[type=date],input[type=text],input[type=tel]{width:100%;padding:13px
 </div>
 
 <!-- CONTACT -->
+<div class="tab" id="t-plans">
+<h2>Subscription plans</h2><p class="sub">Plan chuno, details bharo, aapko ek code milega. Code dukan par dikhao aur payment karo, subscription chalu.</p>
+<div id="plist"><p class="sub">Plans load ho rahe hain...</p></div>
+<div id="pform" style="display:none"><div class="card"><h3 id="pname"></h3>
+<label>Aapka naam</label><input type="text" id="sn" placeholder="Naam">
+<label>Mobile number</label><input type="tel" id="sp" inputmode="numeric" maxlength="10" placeholder="10 digit number">
+<label>Email (code yahan bhi aayega)</label><input type="text" id="se" inputmode="email" placeholder="aap@example.com">
+<div class="err" id="serr"></div>
+<button class="btn b1 full" id="sbtn" onclick="subscribe()">Code lo</button>
+<button class="btn b2 full" style="margin-top:8px" onclick="$('pform').style.display='none'">Cancel</button></div></div>
+<div id="pdone" style="display:none" class="card ok"><div class="tick">✓</div><h2>Subscription request ho gayi!</h2>
+<p class="sub" id="pdsub"></p><div style="font-size:30px;font-weight:800;letter-spacing:3px;color:var(--teal);margin:10px 0" id="pcode"></div>
+<p class="sub">Ye code dukan par dikhao aur payment karo. Email diya hai to code wahan bhi gaya hai. Screenshot le lo.</p>
+<button class="btn b3 full" onclick="$('pdone').style.display='none';loadPlans()">Theek hai</button></div>
+</div>
 <div class="tab" id="t-contact">
 <h2>Contact aur address</h2><p class="sub">Seedha baat karo ya shop pe aao.</p>
 <div class="card"><div class="map">Google Maps<br>House of Hair, City Centre, Gwalior</div>
@@ -113,6 +128,7 @@ select,input[type=date],input[type=text],input[type=tel]{width:100%;padding:13px
 <button class="on" data-t="home" onclick="go('home')"><i>⌂</i>Home</button>
 <button data-t="book" onclick="go('book')"><i>▦</i>Book</button>
 <button data-t="rates" onclick="go('rates')"><i>₹</i>Rates</button>
+<button data-t="plans" onclick="go('plans');loadPlans()"><i>★</i>Plans</button>
 <button data-t="contact" onclick="go('contact')"><i>◉</i>Contact</button>
 </div></div>
 <script>
@@ -164,5 +180,18 @@ async function book(){if(busy)return;const n=$('name').value.trim(),p=$('phone')
  $('form').style.display='none';$('done').style.display='block';scrollTo(0,0)}
 function again(){sel=[];draw();pick=null;$('name').value='';$('phone').value='';slots();$('form').style.display='block';$('done').style.display='none'}
 
+
+let chosen=null;
+async function loadPlans(){try{const r=await (await fetch(API+'?action=plans')).json();
+ $('plist').innerHTML=r.plans.map((p,i)=>`<div class="card"><h3>${p.name}</h3><div class="row"><span>Price</span><b>₹${p.price}</b></div><div class="row"><span>Validity</span><b>${p.days} din</b></div>${p.perks?`<p class="sub" style="margin:8px 0">${p.perks}</p>`:''}<button class="btn b1 full" onclick="pickPlan(${i})">Ye plan lo</button></div>`).join('')||'<p class="sub">Abhi koi plan nahi hai.</p>';window.PL=r.plans}catch(e){$('plist').innerHTML='<p class="err">Internet problem. Dobara try karo.</p>'}}
+function pickPlan(i){chosen=window.PL[i];$('pname').textContent=chosen.name+' · ₹'+chosen.price;$('pform').style.display='block';$('serr').textContent='';$('pform').scrollIntoView({behavior:'smooth'})}
+let sbusy=false;
+async function subscribe(){if(sbusy)return;const n=$('sn').value.trim(),p=$('sp').value.trim(),e=$('se').value.trim();
+ if(!n)return $('serr').textContent='Naam likho.';if(!/^\d{10}$/.test(p))return $('serr').textContent='10 digit mobile number likho.';
+ if(e&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return $('serr').textContent='Email sahi likho ya khaali chhodo.';
+ sbusy=true;$('serr').textContent='Ho raha hai...';
+ let r;try{r=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'subscribe',plan:chosen.name,name:n,phone:p,email:e})})).json()}catch(x){sbusy=false;$('serr').textContent='Internet problem. Dobara try karo.';return}
+ sbusy=false;if(!r.ok){$('serr').textContent='Kuch gadbad hui, dobara try karo.';return}
+ $('pform').style.display='none';$('plist').innerHTML='';$('pcode').textContent=r.code;$('pdsub').textContent=r.plan+' · ₹'+r.price+' · '+r.days+' din';$('pdone').style.display='block';$('sn').value=$('sp').value=$('se').value=''}
 const q=new URLSearchParams(location.search).get('tab');if(q)go(q);
 </script></body></html>
