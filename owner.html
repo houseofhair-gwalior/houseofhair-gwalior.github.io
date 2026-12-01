@@ -97,8 +97,15 @@ select,input[type=date],input[type=text],input[type=tel],input[type=password]{wi
 <label>Abhi kitna hai</label><input type="tel" id="sq" placeholder="Quantity"><label>Kam hone ka alert (is se kam/barabar pe reminder)</label><input type="tel" id="sm" placeholder="Jaise 3">
 <label>Unit</label><input type="text" id="su" placeholder="pcs, bottle, roll" value="pcs"><div class="err" id="serr"></div><button class="btn b1 full" onclick="stockAdd()">Item add karo</button></div>
 <div class="card"><h3>Saara stock</h3><div id="stl"></div></div></div>
+<div id="v-staff" style="display:none"><h2>Staff kaam</h2><p class="sub">Hair patch ke alawa jo kaam (haircut, shaving, massage...) staff kare, yahan likho. Commission apne aap jud jayega.</p>
+<div class="card"><h3>Naya kaam</h3><label style="margin-top:0">Kisne kiya</label><select id="fst" onchange="fstCh()"></select><input type="text" id="fsn" placeholder="Staff ka naam" style="display:none;margin-top:6px">
+<label>Kaam</label><select id="fsv" onchange="fsvCh()"><option>Haircut</option><option>Shaving</option><option>Massage</option><option>Haircut + Shaving</option><option>Facial</option><option value="__o">Dusra (naam likho)</option></select><input type="text" id="fso" placeholder="Kaam ka naam" style="display:none;margin-top:6px">
+<label>Kitne paise mile (₹)</label><input type="tel" id="fam" placeholder="Amount" oninput="fcalc()">
+<label>Commission (%)</label><input type="tel" id="frt" value="10" oninput="fcalc()"><p class="legend" id="fcm" style="margin-top:6px"></p>
+<div class="err" id="ferr"></div><button class="btn b1 full" onclick="staffAdd()">Kaam likho</button></div>
+<div class="card"><h3>Mahina</h3><input type="month" id="fmo" onchange="loadStaff()"><div class="quick" id="fsum" style="margin:12px 0 0"></div><div id="fsl"></div></div></div>
 <button class="btn b3 full" onclick="lockIt()">Logout</button></div></div></div>
-<div class="nav" id="onav" style="display:none"><button class="on" data-v="book" onclick="view('book')"><i>▦</i>Bookings</button><button data-v="visits" onclick="view('visits')"><i>✎</i>Visits</button><button data-v="subs" onclick="view('subs')"><i>★</i>Subscriptions</button><button data-v="stock" onclick="view('stock')"><i>▤</i>Stock<b id="sbadge" style="display:none;background:#C0392B;color:#fff;border-radius:9px;font-size:10px;padding:1px 6px;margin-left:3px"></b></button></div>
+<div class="nav" id="onav" style="display:none"><button class="on" data-v="book" onclick="view('book')"><i>▦</i>Bookings</button><button data-v="visits" onclick="view('visits')"><i>✎</i>Visits</button><button data-v="subs" onclick="view('subs')"><i>★</i>Subscriptions</button><button data-v="stock" onclick="view('stock')"><i>▤</i>Stock<b id="sbadge" style="display:none;background:#C0392B;color:#fff;border-radius:9px;font-size:10px;padding:1px 6px;margin-left:3px"></b></button><button data-v="staff" onclick="view('staff')"><i>☺</i>Staff</button></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbzjlukaAkZDCw11YE8kr-aFldhhcfts9eU2MuAqVoSGC57ShZ7pk7tmPLAwvz85bJtzsw/exec';
 const $=id=>document.getElementById(id);
@@ -108,7 +115,7 @@ const today=new Date();
 const lab=m=>{let h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+ap};
 const store=()=>JSON.parse(localStorage.getItem('hoh')||'{}');
 let PIN='';
-function view(v){['book','visits','subs','stock'].forEach(x=>$('v-'+x).style.display=x==v?'block':'none');document.querySelectorAll('#onav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));if(v=='subs')loadSubs();if(v=='visits')initVisits();if(v=='stock')loadStock()}
+function view(v){['book','visits','subs','stock','staff'].forEach(x=>$('v-'+x).style.display=x==v?'block':'none');document.querySelectorAll('#onav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));if(v=='subs')loadSubs();if(v=='visits')initVisits();if(v=='stock')loadStock();if(v=='staff')loadStaff()}
 function lockIt(){PIN='';try{localStorage.removeItem('hohpin')}catch(e){}$('onav').style.display='none';$('pin').value='';$('lock').style.display='block';$('admin').style.display='none'}
 async function unlock(){const pin=$('pin').value;
  if(!API){if(pin!=='1234')return $('perr').textContent='Galat PIN.';$('perr').textContent='';$('lock').style.display='none';$('admin').style.display='block';renderAdmin();return}
@@ -228,6 +235,16 @@ async function buyDone(b){await post({action:'buydone',id:b.dataset.id,name:b.da
 async function buyDel(b){await post({action:'buydel',id:b.dataset.id,name:b.dataset.n});loadStock()}
 async function buyClear(){await post({action:'buyclear'});loadStock()}
 if(!API)$('demoNote').textContent='Demo mode, PIN 1234';if(location.search.includes('open')&&!API){$('pin').value='1234';unlock()}
+
+function fstCh(){$('fsn').style.display=$('fst').value==='__n'?'block':'none';const r=(window.STF_RATES||{})[$('fst').value.toLowerCase()];if(r!=null&&$('fst').value!=='__n')$('frt').value=r;fcalc()}
+function fsvCh(){$('fso').style.display=$('fsv').value==='__o'?'block':'none'}
+function fcalc(){const a=Number($('fam').value)||0,r=Number($('frt').value)||0;$('fcm').textContent=a?'Commission: ₹'+(Math.round(a*r)/100):''}
+async function loadStaff(){if(!$('fmo').value)$('fmo').value=iso(today).slice(0,7);try{const r=await (await fetch(API+'?action=staff&pin='+encodeURIComponent(PIN)+'&month='+$('fmo').value)).json();if(!r.ok)return;window.STF_RATES=r.rates;const cur=$('fst').value;$('fst').innerHTML=r.names.map(n=>'<option>'+esc(n)+'</option>').join('')+'<option value="__n">+ Naya staff (naam likho)</option>';if([...$('fst').options].some(o=>o.value===cur))$('fst').value=cur;fstCh();
+ $('fsum').innerHTML='<a href="#"><small>Total kaam</small>₹'+r.work+'</a><a href="#"><small>Total commission</small>₹'+r.commission+'</a>'+r.summary.map(x=>'<a href="#"><small>'+esc(x.staff)+' ('+x.jobs+' kaam, ₹'+x.work+')</small>₹'+x.commission+'</a>').join('');
+ $('fsl').innerHTML=r.rows.length?r.rows.map(x=>`<div class="row"><span>${esc(x.staff)} · ${esc(x.service)}<small>${dfmt(x.date)} · ₹${x.amount} @ ${x.rate}%</small></span><span><b>₹${x.commission}</b> <a href="#" data-id="${x.id}" data-n="${esc(x.staff)}" onclick="staffDel(this);return false" style="color:#C0392B;font-size:12px">hatao</a></span></div>`).join(''):'<p class="sub" style="margin-top:10px">Is mahine koi kaam nahi likha.</p>'}catch(e){}}
+async function staffAdd(){const st=$('fst').value==='__n'?$('fsn').value.trim():$('fst').value,sv=$('fsv').value==='__o'?$('fso').value.trim():$('fsv').value;$('ferr').style.color='';if(!st)return $('ferr').textContent='Staff ka naam daalo.';if(!sv)return $('ferr').textContent='Kaam ka naam daalo.';if(!(Number($('fam').value)>0))return $('ferr').textContent='Amount daalo.';
+ $('ferr').textContent='Save ho raha hai...';try{const r=await post({action:'staffadd',staff:st,service:sv,amount:$('fam').value,rate:$('frt').value,date:iso(today)});if(r.ok){$('ferr').style.color='#159A83';$('ferr').textContent='Likh liya: '+st+' · '+sv;['fam','fsn','fso'].forEach(i=>$(i).value='');$('fcm').textContent='';loadStaff()}else $('ferr').textContent='Save nahi hua.'}catch(x){$('ferr').textContent='Network problem.'}}
+async function staffDel(b){if(!confirm('Ye entry hatani hai?'))return;await post({action:'staffdel',id:b.dataset.id,staff:b.dataset.n});loadStaff()}
 if(API){try{const sp=localStorage.getItem('hohpin');if(sp){$('pin').value=sp;unlock()}}catch(e){}}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
