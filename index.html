@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>House of Hair | Book</title>
+<style>
+:root{--navy:#14243A;--teal:#159A83;--tealL:#3fd1b6;--off:#F4F6FA;--slate:#5B6B80;--ink:#0b1626}
+body.gold{--navy:#0E0E0E;--teal:#C9A24B;--tealL:#E3C16F;--off:#F6F1E6;--slate:#6B6455}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#dfe4ec;color:var(--navy);line-height:1.4}
+#app{max-width:480px;margin:auto;min-height:100vh;background:var(--off);position:relative;padding-bottom:76px}
+.top{background:var(--navy);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+.logo{font-weight:800;letter-spacing:.5px}.logo span{color:var(--tealL)}
+.open{font-size:12px;color:var(--tealL);border:1px solid var(--tealL);border-radius:99px;padding:3px 10px}
+.tab{display:none;padding:18px}.tab.on{display:block}
+h2{font-size:22px;margin-bottom:4px}.sub{color:var(--slate);font-size:14px;margin-bottom:16px}
+.hero{background:linear-gradient(160deg,var(--navy) 60%,#1d4b5c);color:#fff;border-radius:18px;padding:26px 20px;margin-bottom:16px}
+body.gold .hero{background:linear-gradient(160deg,#0E0E0E 60%,#2a2210)}
+.hero h1{font-size:28px;line-height:1.15}.hero h1 em{color:var(--tealL);font-style:normal}
+.hero p{margin:10px 0 18px;color:#d3dbe8;font-size:14px}
+.btn{display:inline-block;padding:13px 18px;border-radius:12px;font-weight:700;text-decoration:none;border:0;font-size:15px;cursor:pointer;font-family:inherit}
+.b1{background:var(--teal);color:#fff}body.gold .b1{color:#111}
+.b2{background:#fff;color:var(--navy)}.b3{background:var(--navy);color:#fff}
+.full{display:block;width:100%;text-align:center}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(20,36,58,.07);margin-bottom:14px}
+.card h3{color:var(--teal);font-size:16px;margin-bottom:8px;border-bottom:2px solid var(--off);padding-bottom:6px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14.5px;border-bottom:1px dashed #e6eaf0}
+.row:last-child{border:0}.row small{display:block;color:var(--slate);font-size:12px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.quick a{background:#fff;border-radius:14px;padding:14px;text-decoration:none;color:var(--navy);font-weight:700;font-size:14px;box-shadow:0 2px 10px rgba(20,36,58,.07)}
+.quick small{display:block;font-weight:400;color:var(--slate);font-size:12px}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+select,input[type=date],input[type=text],input[type=tel]{width:100%;padding:13px;border:1.5px solid #cfd8e4;border-radius:12px;font-size:15px;background:#fff;font-family:inherit;color:var(--navy)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--navy);color:#fff;border-radius:99px;padding:5px 6px 5px 12px;font-size:13px;display:flex;gap:6px;align-items:center}
+.chip button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:50%;width:20px;height:20px;cursor:pointer}
+.total{display:flex;justify-content:space-between;font-weight:800;margin-top:10px;font-size:15px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{padding:11px 0;border-radius:10px;border:1.5px solid var(--teal);background:#fff;color:var(--teal);font-weight:700;font-size:14px;text-align:center;cursor:pointer;font-family:inherit}
+.slot.sel{background:var(--teal);color:#fff}body.gold .slot.sel{color:#111}
+.slot.off{border-color:#d5dbe4;color:#a9b3c0;background:#eef1f5;text-decoration:line-through;cursor:not-allowed}
+.legend{font-size:12px;color:var(--slate);margin-top:8px}
+.ok{text-align:center;padding:10px 0}
+.tick{width:70px;height:70px;border-radius:50%;background:var(--teal);color:#fff;font-size:38px;display:flex;align-items:center;justify-content:center;margin:6px auto 12px}
+.sum{text-align:left;margin:14px 0}
+.map{height:140px;border-radius:12px;background:repeating-linear-gradient(45deg,#e3ecef,#e3ecef 10px,#d6e3e7 10px,#d6e3e7 20px);display:flex;align-items:center;justify-content:center;font-weight:700;margin-bottom:12px;text-align:center;padding:8px}
+.err{color:#b3261e;font-size:13px;margin-top:8px;min-height:18px}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;display:flex;border-top:1px solid #e1e6ee;z-index:9}
+.nav button{flex:1;background:none;border:0;padding:9px 0 11px;font-size:11.5px;color:var(--slate);font-family:inherit;cursor:pointer}
+.nav button i{display:block;font-style:normal;font-size:20px}
+.nav button.on{color:var(--teal);font-weight:800}
+.note{font-size:12px;background:#fff7e0;border:1px solid #f0dc9a;border-radius:10px;padding:8px 10px;margin-bottom:12px;color:#6b5a1a}
+</style></head><body>
+<div id="app">
+<div class="top"><div class="logo">HOUSE <span>OF</span> HAIR</div><div class="open">9 AM – 7 PM · 7 din</div></div>
+
+<!-- HOME -->
+<div class="tab on" id="t-home">
+<div class="hero"><h1>Hair patch aur salon, <em>ek hi jagah.</em></h1>
+<p>Patch service, haircut, facial, hair spa. City Centre, Gwalior. Roz khula.</p>
+<button class="btn b1" onclick="go('book')">Appointment book karo</button></div>
+<div class="quick">
+<a href="#" onclick="go('rates');return false">Rate chart<small>Sab services ke rate</small></a>
+<a href="tel:+917582076882">Call karo<small>+91 75820 76882</small></a>
+<a href="https://wa.me/918823002538">WhatsApp<small>+91 88230 02538</small></a>
+<a href="https://www.instagram.com/house._of_.hair/">Instagram<small>@house._of_.hair</small></a></div>
+<div class="card"><h3>Timing</h3><div class="row"><span>Subah se shaam</span><b>9 AM – 7 PM</b></div><div class="row"><span>Din</span><b>Hafte ke 7 din</b></div></div>
+</div>
+
+<!-- BOOK -->
+<div class="tab" id="t-book">
+<div id="form">
+<h2>Appointment book karo</h2><p class="sub">Service, din aur time chuno. Booking turant shop ko mil jaati hai.</p>
+<label>Service chuno</label>
+<select id="svc"><option value="">-- Service select karo --</option></select>
+<div class="chips" id="chips"></div>
+<div class="total" id="total" style="display:none"><span>Kul (rate chart ke hisab se)</span><span id="tot">₹0</span></div>
+<label>Date</label><input type="date" id="date">
+<label>Time (jo khaali hai wahi dikhega)</label>
+<div class="slots" id="slots"></div>
+<div class="legend">Dhusar line wale slot pehle se book hai.</div>
+<label>Aapka naam</label><input type="text" id="name" placeholder="Naam">
+<label>Mobile number</label><input type="tel" id="phone" placeholder="10 digit number" maxlength="10">
+<div class="err" id="err"></div>
+<button class="btn b1 full" onclick="book()">Booking confirm karo</button>
+</div>
+<div id="done" style="display:none"><div class="card ok"><div class="tick">✓</div><h2>Booking ho gayi!</h2><p class="sub">Shop ko message chala gaya.</p>
+<div class="sum" id="sum"></div>
+<a class="btn b1 full" id="wa" href="#">WhatsApp pe confirm bhejo</a><br>
+<button class="btn b3 full" onclick="again()">Dusri booking</button></div></div>
+</div>
+
+<!-- RATES -->
+<div class="tab" id="t-rates">
+<h2>Rate chart</h2><p class="sub">Sab rate rupees mein.</p>
+<div id="rateList"></div>
+<button class="btn b1 full" onclick="go('book')">Ye services book karo</button>
+</div>
+
+<!-- CONTACT -->
+<div class="tab" id="t-contact">
+<h2>Contact aur address</h2><p class="sub">Seedha baat karo ya shop pe aao.</p>
+<div class="card"><div class="map">Google Maps<br>House of Hair, City Centre, Gwalior</div>
+<a class="btn b1 full" href="https://maps.app.goo.gl/DJEeVYc21tjWyN4D9">Map kholo / review do</a></div>
+<div class="card"><h3>Baat karo</h3>
+<div class="row"><span>Call</span><a href="tel:+917582076882">+91 75820 76882</a></div>
+<div class="row"><span>WhatsApp</span><a href="https://wa.me/918823002538">+91 88230 02538</a></div>
+<div class="row"><span>Instagram</span><a href="https://www.instagram.com/house._of_.hair/">@house._of_.hair</a></div>
+<div class="row"><span>Timing</span><b>9 AM – 7 PM, 7 din</b></div></div>
+</div>
+
+
+<div class="nav">
+<button class="on" data-t="home" onclick="go('home')"><i>⌂</i>Home</button>
+<button data-t="book" onclick="go('book')"><i>▦</i>Book</button>
+<button data-t="rates" onclick="go('rates')"><i>₹</i>Rates</button>
+<button data-t="contact" onclick="go('contact')"><i>◉</i>Contact</button>
+</div></div>
+<script>
+if(location.search.includes('gold'))document.body.classList.add('gold');
+const R={"Patch":[["Service, yellow tape",200,"Patch wash, new tape, hair wash"],["Service with glue",350,"Yellow tape + glue"],["Black tape with glue",400],["Medical tape with glue",500,"Skin safe adhesive tape"],["Patch colour",200],["Chemical washing",1000]],
+"Hair":[["Haircut",100],["Hairstyle",50],["Head massage",100],["Hair colour",200],["Hair spa",600],["L'Oreal hair spa",800]],
+"Face":[["Shaving clean",100],["Shaving set",100],["Face massage",200],["Face massage radiant gold",250],["Face scrub",250],["D-tan Raga",300],["D-tan O3+",400],["Facial aroma gold",600],["Facial vedic line",800]]};
+const $=id=>document.getElementById(id);
+function go(t){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id=='t-'+t));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));scrollTo(0,0)}
+// rates + dropdown
+let h='',o='';for(const g in R){h+=`<div class="card"><h3>${g}</h3>`+R[g].map(r=>`<div class="row"><span>${r[0]}${r[2]?`<small>${r[2]}</small>`:''}</span><b>₹${r[1]}</b></div>`).join('')+'</div>';
+o+=`<optgroup label="${g}">`+R[g].map(r=>`<option value="${r[0]}|${r[1]}">${r[0]} · ₹${r[1]}</option>`).join('')+'</optgroup>'}
+$('rateList').innerHTML=h;$('svc').insertAdjacentHTML('beforeend',o);
+let sel=[];
+$('svc').onchange=e=>{const v=e.target.value;if(v&&!sel.includes(v))sel.push(v);e.target.value='';draw()};
+function rm(i){sel.splice(i,1);draw()}
+function draw(){$('chips').innerHTML=sel.map((s,i)=>`<span class="chip">${s.split('|')[0]} ₹${s.split('|')[1]}<button onclick="rm(${i})">×</button></span>`).join('');
+ $('total').style.display=sel.length?'flex':'none';$('tot').textContent='₹'+sel.reduce((a,s)=>a+ +s.split('|')[1],0)}
+// date + slots (demo: bookings kept in browser; real site reads the shop's Google Sheet)
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=new Date();$('date').min=iso(today);$('date').value=iso(today);
+const allSlots=[];for(let m=9*60;m<19*60;m+=30)allSlots.push(m);
+const lab=m=>{let h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+ap};
+const API='https://script.google.com/macros/s/AKfycbzjlukaAkZDCw11YE8kr-aFldhhcfts9eU2MuAqVoSGC57ShZ7pk7tmPLAwvz85bJtzsw/exec';
+let takenCache={};
+async function fetchTaken(d){try{const r=await (await fetch(API+'?date='+d)).json();return r.taken||[]}catch(e){return null}}
+let pick=null;
+async function slots(){const d=$('date').value;pick=null;$('slots').innerHTML='<p class="legend">Slots load ho rahe hai...</p>';
+ const t=await fetchTaken(d);if(t===null){$('slots').innerHTML='<p class="err">Internet problem. Dobara try karo.</p>';return}
+ const now=today.getHours()*60+today.getMinutes();
+ $('slots').innerHTML=allSlots.map(m=>{const off=t.includes(lab(m))||(d==iso(today)&&m<=now);return `<button class="slot ${off?'off':''}" ${off?'disabled':''} data-m="${m}">${lab(m)}</button>`}).join('')}
+$('slots').onclick=e=>{const b=e.target.closest('.slot');if(!b||b.disabled)return;document.querySelectorAll('.slot').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');pick=+b.dataset.m}
+$('date').onchange=slots;slots();
+let busy=false;
+async function book(){if(busy)return;const n=$('name').value.trim(),p=$('phone').value.trim(),d=$('date').value;
+ if(!sel.length)return $('err').textContent='Pehle service chuno.';
+ if(pick===null)return $('err').textContent='Time slot chuno.';
+ if(!n)return $('err').textContent='Naam likho.';
+ if(!/^\d{10}$/.test(p))return $('err').textContent='10 digit mobile number likho.';
+ $('err').textContent='Booking ho rahi hai...';busy=true;
+ const names=sel.map(x=>x.split('|')[0]).join(', '),tot=sel.reduce((a,x)=>a+ +x.split('|')[1],0);
+ let r;try{r=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({date:d,slot:lab(pick),name:n,phone:p,services:names,total:tot})})).json()}catch(e){busy=false;return $('err').textContent='Internet problem, booking nahi hui. Dobara try karo.'}
+ busy=false;
+ if(!r.ok){$('err').textContent='Ye slot abhi kisi ne book kar liya. Dusra time chuno.';slots();return}
+ $('err').textContent='';
+ const dt=new Date(d+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+ $('sum').innerHTML=`<div class="row"><span>Naam</span><b>${n}</b></div><div class="row"><span>Service</span><b style="text-align:right">${names}</b></div><div class="row"><span>Din</span><b>${dt}</b></div><div class="row"><span>Time</span><b>${lab(pick)}</b></div><div class="row"><span>Kul</span><b>₹${tot}</b></div>`;
+ $('wa').href='https://wa.me/918823002538?text='+encodeURIComponent(`Namaste, maine booking ki hai: ${names}, ${dt} ${lab(pick)}. Naam ${n}, ${p}.`);
+ $('form').style.display='none';$('done').style.display='block';scrollTo(0,0)}
+function again(){sel=[];draw();pick=null;$('name').value='';$('phone').value='';slots();$('form').style.display='block';$('done').style.display='none'}
+
+const q=new URLSearchParams(location.search).get('tab');if(q)go(q);
+</script></body></html>
