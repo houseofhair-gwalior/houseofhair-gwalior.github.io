@@ -59,21 +59,42 @@ select,input[type=date],input[type=text],input[type=tel],input[type=password]{wi
 <div id="admin" style="display:none">
 <div id="v-book"><h2>Bookings</h2><p class="sub">Customers ki saari appointments.</p>
 <div class="quick" id="stats"></div><div id="blist"></div></div>
+<div id="v-visits" style="display:none"><h2>Visits</h2><p class="sub">Roz jo customer aaye uska naam daalo. Day end aur month end ka total yahin milega.</p>
+<div class="card"><h3>Naya visit</h3><label style="margin-top:0">Customer ka naam</label><input type="text" id="vn" placeholder="Naam">
+<label>Mobile (optional)</label><input type="tel" id="vp" maxlength="10" placeholder="10 digit">
+<label>Amount (₹)</label><input type="tel" id="va" placeholder="Kitna liya">
+<label>Kaam (optional)</label><input type="text" id="vs" placeholder="Haircut, patch...">
+<div class="err" id="verr"></div><button class="btn b1 full" onclick="addVisit()">Visit add karo</button></div>
+<div class="card"><h3>Day end</h3><input type="date" id="vd" onchange="loadDay()"><div class="quick" id="vstats" style="margin:12px 0 0"></div></div>
+<div id="vlist"></div>
+<div class="card"><h3>Month end</h3><input type="month" id="vm" onchange="loadMonth()"><div class="quick" id="mstats" style="margin:12px 0 0"></div><div id="mdays"></div></div></div>
 <div id="v-subs" style="display:none"><h2>Subscriptions</h2><p class="sub">Payment aane ke baad approve karo, tab subscription chalu hogi. Code daal ke bhi approve kar sakte ho.</p>
 <div class="card"><label style="margin-top:0">Customer ka code</label><input type="text" id="code" placeholder="HOH-XXXXXX" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:2px">
 <div class="err" id="cerr"></div><button class="btn b1 full" onclick="activate()">Approve karo</button></div>
+<div class="card"><h3>Shop pe subscription add karo</h3>
+<label style="margin-top:0">Naam</label><input type="text" id="an" placeholder="Customer ka naam">
+<label>Mobile</label><input type="tel" id="ap" maxlength="10" placeholder="10 digit">
+<label>Email (visit code yahin jayega)</label><input type="text" id="ae" placeholder="name@gmail.com" autocapitalize="none">
+<label>Plan</label><select id="apl" onchange="planPick()"></select>
+<div id="acu" style="display:none"><label>Custom plan ka naam / services</label><input type="text" id="act" placeholder="12 service, 6 haircut..."></div>
+<label>Price (₹)</label><input type="tel" id="apr">
+<label>Pehle se kitne visit ho chuke</label><input type="tel" id="au" value="0">
+<label>Shuru hone ki date</label><input type="date" id="as">
+<div class="err" id="aerr"></div><button class="btn b1 full" onclick="addSub()">Subscription chalu karo</button></div>
+<div id="vpanel"></div>
 <div id="slist"></div></div>
 <button class="btn b3 full" onclick="lockIt()">Logout</button></div></div></div>
-<div class="nav" id="onav" style="display:none"><button class="on" data-v="book" onclick="view('book')"><i>▦</i>Bookings</button><button data-v="subs" onclick="view('subs')"><i>★</i>Subscriptions</button></div>
+<div class="nav" id="onav" style="display:none"><button class="on" data-v="book" onclick="view('book')"><i>▦</i>Bookings</button><button data-v="visits" onclick="view('visits')"><i>✎</i>Visits</button><button data-v="subs" onclick="view('subs')"><i>★</i>Subscriptions</button></div>
 <script>
 const API='https://script.google.com/macros/s/AKfycbzjlukaAkZDCw11YE8kr-aFldhhcfts9eU2MuAqVoSGC57ShZ7pk7tmPLAwvz85bJtzsw/exec';
 const $=id=>document.getElementById(id);
+const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=new Date();
 const lab=m=>{let h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+ap};
 const store=()=>JSON.parse(localStorage.getItem('hoh')||'{}');
 let PIN='';
-function view(v){['book','subs'].forEach(x=>$('v-'+x).style.display=x==v?'block':'none');document.querySelectorAll('#onav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));if(v=='subs')loadSubs()}
+function view(v){['book','visits','subs'].forEach(x=>$('v-'+x).style.display=x==v?'block':'none');document.querySelectorAll('#onav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));if(v=='subs')loadSubs();if(v=='visits')initVisits()}
 function lockIt(){PIN='';$('onav').style.display='none';$('pin').value='';$('lock').style.display='block';$('admin').style.display='none'}
 async function unlock(){const pin=$('pin').value;
  if(!API){if(pin!=='1234')return $('perr').textContent='Galat PIN.';$('perr').textContent='';$('lock').style.display='none';$('admin').style.display='block';renderAdmin();return}
@@ -83,7 +104,7 @@ async function unlock(){const pin=$('pin').value;
   $('perr').textContent='';$('lock').style.display='none';$('admin').style.display='block';renderLive(r.rows)}catch(e){$('perr').textContent='Network problem, dobara try karo.'}}
 function renderLive(rows){const t=iso(today);const L=rows.filter(r=>r.status!=='Cancelled').sort((a,b)=>(a.date+a.slot.padStart(8,'0')).localeCompare(b.date+b.slot.padStart(8,'0')));let rev=0,tc=0,h='',last='';
  L.forEach(b=>{rev+=+b.total||0;if(b.date===t)tc++;if(b.date!==last){last=b.date;const dt=new Date(b.date+'T00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});h+=`<label>${b.date===t?'Aaj':dt}</label>`}
- h+=`<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${b.slot} · ${b.name}</b><b>₹${b.total}</b></div><div style="font-size:13px;color:var(--slate)">${b.services}</div><div style="margin-top:10px;display:flex;gap:8px"><a class="btn b1" style="padding:8px 14px;font-size:13px" href="tel:${b.phone}">Call ${b.phone}</a><a class="btn b3" style="padding:8px 14px;font-size:13px" href="https://wa.me/91${b.phone}">WhatsApp</a></div></div>`});
+ h+=`<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${esc(b.slot)} · ${esc(b.name)}</b><b>₹${esc(b.total)}</b></div><div style="font-size:13px;color:var(--slate)">${esc(b.services)}</div><div style="margin-top:10px;display:flex;gap:8px"><a class="btn b1" style="padding:8px 14px;font-size:13px" href="tel:${esc(b.phone)}">Call ${esc(b.phone)}</a><a class="btn b3" style="padding:8px 14px;font-size:13px" href="https://wa.me/91${esc(b.phone)}">WhatsApp</a></div></div>`});
  $('stats').innerHTML=`<a href="#"><small>Aaj</small>${tc} bookings</a><a href="#"><small>Kul</small>${L.length} bookings</a><a href="#" style="grid-column:span 2"><small>Expected kamaai</small>₹${rev}</a>`;
  $('blist').innerHTML=h||'<p class="sub">Abhi koi booking nahi.</p>'}
 function seedDemo(){const s=store();if(Object.keys(s).length)return;const t=iso(today),tm=iso(new Date(Date.now()+864e5));
@@ -103,7 +124,7 @@ async function loadSubs(){$('slist').innerHTML='<p class="sub">Load ho raha hai.
  try{const r=await (await fetch(API+'?action=subs&pin='+encodeURIComponent(PIN))).json();if(!r.ok){$('slist').innerHTML='<p class="err">PIN expire, logout karke dobara kholo.</p>';return}
  const rank={Active:0,Pending:1,Expired:2},L=r.rows.slice().sort((a,b)=>(rank[a.status]-rank[b.status])||(a.expires||'').localeCompare(b.expires||''));
  const col={Active:'#159A83',Pending:'#c58a00',Expired:'#b3261e'};
- $('slist').innerHTML=L.map(s=>`<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${s.name}</b><b style="color:${col[s.status]||'#555'}">${s.status}</b></div><div style="font-size:13px;color:var(--slate)">${s.plan} · ₹${s.price}</div><div class="row"><span>Code</span><b>${s.code}</b></div><div class="row"><span>Liya</span><b>${s.status==='Pending'?'Abhi activate nahi':dfmt(s.activated)}</b></div><div class="row"><span>Expire</span><b>${s.status==='Pending'?'-':dfmt(s.expires)}</b></div>${s.status==='Pending'?`<button class="btn b1 full" style="margin-top:8px" onclick="approve('${s.code}')">Payment mila, Approve karo</button>`:''}<div style="margin-top:8px;display:flex;gap:8px"><a class="btn b1" style="padding:8px 14px;font-size:13px" href="tel:${s.phone}">Call ${s.phone}</a><a class="btn b3" style="padding:8px 14px;font-size:13px" href="https://wa.me/91${s.phone}">WhatsApp</a></div></div>`).join('')||'<p class="sub">Abhi koi subscription nahi.</p>'}catch(e){$('slist').innerHTML='<p class="err">Network problem.</p>'}}
+ $('slist').innerHTML=L.map(s=>`<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${esc(s.name)}</b><b style="color:${col[s.status]||'#555'}">${esc(s.status)}</b></div><div style="font-size:13px;color:var(--slate)">${esc(s.plan)} · ₹${esc(s.price)}</div><div class="row"><span>Code</span><b>${esc(s.code)}</b></div><div class="row"><span>Liya</span><b>${s.status==='Pending'?'Abhi activate nahi':dfmt(s.activated)}</b></div><div class="row"><span>Expire</span><b>${s.status==='Pending'?'-':dfmt(s.expires)}</b></div>${s.status!=='Pending'?`<div class="row"><span>Visits ho chuke</span><b>${s.visits||0}</b></div>`:''}${s.status==='Pending'?`<button class="btn b1 full" style="margin-top:8px" onclick="approve('${esc(s.code)}')">Payment mila, Approve karo</button>`:''}${s.status==='Active'?`<button class="btn b3 full" style="margin-top:8px" onclick="startVisit('${esc(s.code)}')">Visit count karo (code bhejo)</button>`:''}<div style="margin-top:8px;display:flex;gap:8px"><a class="btn b1" style="padding:8px 14px;font-size:13px" href="tel:${esc(s.phone)}">Call ${esc(s.phone)}</a><a class="btn b3" style="padding:8px 14px;font-size:13px" href="https://wa.me/91${esc(s.phone)}">WhatsApp</a></div></div>`).join('')||'<p class="sub">Abhi koi subscription nahi.</p>';window.SUBS=L;fillPlans()}catch(e){$('slist').innerHTML='<p class="err">Network problem.</p>'}}
 async function approve(c){$('code').value=c;await activate()}
 let abusy=false;
 async function activate(){if(abusy)return;const code=$('code').value.trim().toUpperCase();if(!code)return $('cerr').textContent='Code daalo.';
@@ -111,6 +132,51 @@ async function activate(){if(abusy)return;const code=$('code').value.trim().toUp
  try{const r=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'activate',pin:PIN,code})})).json();abusy=false;
  if(r.ok){$('cerr').style.color='#159A83';$('cerr').textContent='Chalu ho gayi: '+r.row.name+', '+r.row.plan+', expire '+dfmt(r.row.expires);$('code').value='';loadSubs()}
  else $('cerr').textContent=r.error==='already used'?'Ye code pehle use ho chuka hai ('+r.row.name+').':r.error==='code not found'?'Code nahi mila, dobara check karo.':'Kuch gadbad hui.'}catch(e){abusy=false;$('cerr').textContent='Network problem.'}}
+
+const post=async o=>{o.pin=PIN;return await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)})).json()};
+const rs=n=>'₹'+(Number(n)||0).toLocaleString('en-IN');
+function initVisits(){if(!$('vd').value)$('vd').value=iso(today);if(!$('vm').value)$('vm').value=iso(today).slice(0,7);loadDay();loadMonth()}
+async function loadDay(){const d=$('vd').value||iso(today);$('vlist').innerHTML='';
+ try{const r=await (await fetch(API+'?action=visits&pin='+encodeURIComponent(PIN)+'&date='+d)).json();if(!r.ok)return;
+ $('vstats').innerHTML=`<a href="#"><small>Visits</small>${r.visits}</a><a href="#"><small>Total sale</small>${rs(r.sales)}</a>`;
+ $('vlist').innerHTML=r.rows.slice().reverse().map(v=>`<div class="card" style="margin-bottom:10px"><div class="row" style="border:0"><b>${esc(v.time)} · ${esc(v.name)}</b><b>${v.type==='Subscription'?'Subscription':rs(v.amount)}</b></div><div style="font-size:13px;color:var(--slate)">${esc(v.services)}${v.phone?' · '+esc(v.phone):''}</div>${v.type==='Walk-in'?`<button class="btn b2" style="margin-top:8px;padding:6px 12px;font-size:12px" data-id="${v.id}" data-n="${esc(v.name)}" onclick="delVisit(this)">Hatao</button>`:''}</div>`).join('')}catch(e){}}
+async function loadMonth(){const m=$('vm').value||iso(today).slice(0,7);
+ try{const r=await (await fetch(API+'?action=report&pin='+encodeURIComponent(PIN)+'&month='+m)).json();if(!r.ok)return;
+ $('mstats').innerHTML=`<a href="#"><small>Total visits</small>${r.visits}</a><a href="#"><small>Total sale</small>${rs(r.sales)}</a><a href="#"><small>Alag customers</small>${r.unique}</a><a href="#"><small>Subscription visits</small>${r.subVisits}</a>`;
+ $('mdays').innerHTML=r.days.length?'<div style="margin-top:10px">'+r.days.map(d=>`<div class="row"><span>${dfmt(d.date)}</span><b>${d.visits} visit · ${rs(d.sales)}</b></div>`).join('')+'</div>':'<p class="legend">Is mahine koi visit nahi.</p>'}catch(e){}}
+async function addVisit(){const n=$('vn').value.trim(),p=$('vp').value.trim();$('verr').style.color='';
+ if(!n)return $('verr').textContent='Naam daalo.';if(p&&!/^\d{10}$/.test(p))return $('verr').textContent='Mobile 10 digit ka ho.';
+ $('verr').textContent='Save ho raha hai...';
+ try{const r=await post({action:'addvisit',name:n,phone:p,amount:$('va').value,services:$('vs').value});
+ if(r.ok){$('verr').style.color='#159A83';$('verr').textContent='Visit add ho gaya: '+n;['vn','vp','va','vs'].forEach(i=>$(i).value='');$('vd').value=iso(today);loadDay();loadMonth()}else $('verr').textContent='Save nahi hua, dobara try karo.'}catch(e){$('verr').textContent='Network problem.'}}
+async function delVisit(b){if(!confirm('Ye visit hatana hai?'))return;try{await post({action:'delvisit',id:b.dataset.id,name:b.dataset.n});loadDay();loadMonth()}catch(e){}}
+let PLANS=[];
+async function fillPlans(){if(!PLANS.length){try{PLANS=(await (await fetch(API+'?action=plans')).json()).plans||[]}catch(e){}}
+ const sel=$('apl');if(sel.options.length)return;sel.innerHTML=PLANS.map((p,i)=>`<option value="${i}">${esc(p.name)} · ₹${p.price}</option>`).join('')+'<option value="c">Custom (apna)</option>';if(!$('as').value)$('as').value=iso(today);planPick()}
+function planPick(){const v=$('apl').value;$('acu').style.display=v==='c'?'block':'none';if(v!=='c'&&PLANS[v])$('apr').value=PLANS[v].price;if(v==='c')$('apr').value=''}
+async function addSub(){const v=$('apl').value,pl=v==='c'?{name:$('act').value.trim()?('Custom: '+$('act').value.trim()):'',days:365}:PLANS[v];$('aerr').style.color='';
+ const n=$('an').value.trim(),p=$('ap').value.trim(),e=$('ae').value.trim();
+ if(!n)return $('aerr').textContent='Naam daalo.';if(!/^\d{10}$/.test(p))return $('aerr').textContent='Mobile 10 digit ka ho.';if(!pl||!pl.name)return $('aerr').textContent='Plan ya custom naam daalo.';
+ $('aerr').textContent='Save ho raha hai...';
+ try{const r=await post({action:'addsub',name:n,phone:p,email:e,plan:pl.name,price:$('apr').value,days:pl.days||365,used:$('au').value,start:$('as').value});
+ if(r.ok){$('aerr').style.color='#159A83';$('aerr').textContent='Chalu ho gayi: '+n+', code '+r.code+', expire '+dfmt(r.expires);['an','ap','ae','act'].forEach(i=>$(i).value='');$('au').value='0';loadSubs()}
+ else $('aerr').textContent=r.error==='bad email'?'Email sahi nahi hai.':r.error==='bad details'?'Naam ya mobile sahi nahi.':'Save nahi hua.'}catch(x){$('aerr').textContent='Network problem.'}}
+function vp(h){$('vpanel').innerHTML=h;$('vpanel').scrollIntoView({behavior:'smooth',block:'start'})}
+function vclose(){$('vpanel').innerHTML=''}
+async function startVisit(code){const s=(window.SUBS||[]).find(x=>x.code===code);if(!s)return;
+ await sendCode(code)}
+async function saveEmail(code){const e=$('vem').value.trim();$('vperr').textContent='Save ho raha hai...';
+ try{const r=await post({action:'setemail',code,email:e});if(!r.ok)return $('vperr').textContent='Email sahi nahi hai.';await loadSubs();await sendCode(code)}catch(x){$('vperr').textContent='Network problem.'}}
+async function sendCode(code){const s=(window.SUBS||[]).find(x=>x.code===code)||{name:''};vp(`<div class="card"><h3>${esc(s.name)}</h3><p class="sub">Code bhej raha hoon...</p></div>`);
+ try{const r=await post({action:'sendcode',code});
+ if(!r.ok){const m=r.error==='wait'?'Abhi code bheja hai, 45 second baad dobara bhejo.':r.error==='not active'?'Subscription active nahi hai.':'Code nahi gaya, dobara try karo.';
+  vp(`<div class="card"><h3>${esc(s.name)}</h3><p class="err">${m}</p><button class="btn b1 full" onclick="sendCode('${esc(code)}')">Dobara bhejo</button><button class="btn b2 full" style="margin-top:8px" onclick="vclose()">Band karo</button></div>`);return}
+ const wa='https://wa.me/91'+esc(r.phone||s.phone)+'?text='+encodeURIComponent('House of Hair visit code: '+r.code+'. Ye code dukan par owner ko bataiye.');
+ vp(`<div class="card"><h3>${esc(s.name)}</h3><p class="sub">${r.to?'Code email ('+esc(r.to)+') pe bhej diya. ':'Email nahi hai. '}WhatsApp se bhi bhej sakte ho. Customer se 6 digit code lo.</p><a class="btn b1 full" href="${wa}" target="_blank" style="margin-bottom:10px">WhatsApp pe code bhejo</a><input type="tel" id="vc" maxlength="6" placeholder="6 digit code" style="letter-spacing:4px;font-size:20px;text-align:center"><div class="err" id="vperr"></div><button class="btn b1 full" onclick="verifyVisit('${esc(code)}')">Verify karo, visit count karo</button><button class="btn b2 full" style="margin-top:8px" onclick="sendCode('${esc(code)}')">Code dobara bhejo</button><button class="btn b2 full" style="margin-top:8px" onclick="vclose()">Cancel</button></div>`)}catch(x){vp(`<div class="card"><p class="err">Network problem.</p><button class="btn b2 full" onclick="vclose()">Band karo</button></div>`)}}
+async function verifyVisit(code){const v=$('vc').value.trim();if(!/^\d{6}$/.test(v))return $('vperr').textContent='6 digit code daalo.';$('vperr').textContent='Check ho raha hai...';
+ try{const r=await post({action:'verifyvisit',code,vcode:v});
+ if(r.ok){vp(`<div class="card ok"><div class="tick">✓</div><h3 style="border:0">Visit count ho gaya</h3><p class="sub">${esc(r.name)}: ab total ${r.visits} visit.</p><button class="btn b1 full" onclick="vclose()">Theek hai</button></div>`);loadSubs()}
+ else $('vperr').textContent=r.error==='wrong code'?'Code galat hai.':r.error==='expired'?'Code expire ho gaya, dobara bhejo.':r.error==='no code sent'?'Pehle code bhejo.':'Kuch gadbad hui.'}catch(x){$('vperr').textContent='Network problem.'}}
 if(!API)$('demoNote').textContent='Demo mode, PIN 1234';if(location.search.includes('open')&&!API){$('pin').value='1234';unlock()}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
