@@ -93,9 +93,9 @@ const TRAIN={
  'Black tape':['train/black1.jpg','train/black2.jpg','train/black3.jpg','train/black4.jpg','train/black5.jpg','train/black6.jpg'],
  'Hair serum':['train/serum1.jpg','train/serum2.jpg','train/serum3.jpg','train/serum4.jpg','train/serum5.jpg','train/serum6.jpg']
 };
-const TRAIN_VER='p1';
+const TRAIN_VER='p2';
 const $=id=>document.getElementById(id);
-let PIN='',STOCK=[],MODE='sell',NET=null,KNN=null,CAM=false,STREAM=null,LOOP=null;
+let PIN='',STOCK=[],MODE='sell',NET=null,KNN=null,CAM=false,STREAM=null,LOOP=null,BOOTED=false;
 let LASTLBL='',HITCOUNT=0,CARDOPEN=false,EXTRA={};
 const post=async o=>{o.pin=PIN;return await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)})).json()};
 function show(id,txt,cls){const e=$(id);e.className='msg '+cls;e.textContent=txt}
@@ -116,12 +116,14 @@ function b64ToF32(s){const bin=atob(s);const b=new Uint8Array(bin.length);for(le
 function knnToJSON(){const ds=KNN.getClassifierDataset();const o={};for(const l in ds){o[l]={shape:ds[l].shape,b64:f32ToB64(ds[l].dataSync())}}return o}
 function jsonToKNN(o){for(const l in o){const t=tf.tensor(b64ToF32(o[l].b64),o[l].shape);KNN.addExample(t,l);t.dispose()}}
 function boot(){
+ if(BOOTED)return;BOOTED=true;
  $('boot').classList.remove('hidden');
  setTimeout(async()=>{
   try{
    if(typeof tf==='undefined'||typeof mobilenet==='undefined'){$('bootmsg').textContent='Library load nahi hui. Net check karke page dobara kholo.';return}
    $('bootmsg').textContent='Vision model aa raha hai...';
    await tf.ready();
+   try{await tf.setBackend('cpu');await tf.ready()}catch(e){}
    NET=await mobilenet.load({version:2,alpha:0.75});
    KNN=knnClassifier.create();
    try{EXTRA=JSON.parse(localStorage.getItem('hohphoto_extra')||'{}')}catch(e){EXTRA={}}
