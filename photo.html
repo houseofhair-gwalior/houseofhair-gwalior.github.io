@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
+<title>HoH Photo Prototype</title>
+<style>
+:root{--navy:#14243A;--teal:#159A83;--tealL:#3fd1b6;--off:#F4F6FA;--slate:#5B6B80}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#dfe4ec;color:var(--navy);line-height:1.45}
+#app{max-width:480px;margin:auto;min-height:100vh;background:var(--off);padding-bottom:40px}
+.top{background:var(--navy);color:#fff;padding:14px 18px;position:sticky;top:0;z-index:5}
+.top b{font-size:17px}.top span{display:block;font-size:12px;color:var(--tealL)}
+.pad{padding:16px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(20,36,58,.07);margin-bottom:14px}
+.btn{display:inline-block;padding:13px 18px;border-radius:12px;font-weight:700;border:0;font-size:15px;cursor:pointer;font-family:inherit;background:var(--teal);color:#fff}
+.btn.full{display:block;width:100%;text-align:center}
+.btn.dark{background:var(--navy)}
+.btn.ghost{background:#eef1f6;color:var(--navy);margin:4px 4px 0 0;padding:10px 14px;font-size:14px}
+input,select{width:100%;padding:12px;border:1.5px solid #d4dae4;border-radius:10px;font-size:16px;font-family:inherit;margin-bottom:10px;background:#fff}
+label{font-size:13px;color:var(--slate);display:block;margin:6px 0 4px}
+.modes{display:flex;gap:8px;margin-bottom:14px}
+.modes button{flex:1;padding:12px;border-radius:12px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;font-size:14.5px;cursor:pointer}
+.modes button.on{background:var(--navy);color:#fff}
+video{width:100%;border-radius:12px;background:#0b1626;display:block}
+.msg{font-size:14px;padding:10px;border-radius:10px;margin:10px 0;display:none}
+.msg.ok{display:block;background:#e2f6ef;color:#0c6b52}
+.msg.err{display:block;background:#fde8e8;color:#a33}
+.msg.info{display:block;background:#eaf0fb;color:#26467c}
+.big{font-size:26px;font-weight:800}
+.rowline{display:flex;justify-content:space-between;padding:6px 0;font-size:15.5px}
+.qty{display:flex;align-items:center;gap:14px;justify-content:center;margin:12px 0}
+.qty button{width:46px;height:46px;border-radius:50%;border:0;background:var(--navy);color:#fff;font-size:22px;font-weight:800;cursor:pointer}
+.qty span{font-size:26px;font-weight:800;min-width:44px;text-align:center}
+.small{font-size:12.5px;color:var(--slate)}
+.live{text-align:center;font-weight:700;font-size:15px;min-height:22px;margin:8px 0;color:var(--teal)}
+#stout{white-space:pre-wrap;font-family:monospace;font-size:12.5px;background:#0b1626;color:#7ee2b8;padding:12px;border-radius:10px;max-height:280px;overflow:auto}
+h3{font-size:16px;margin-bottom:8px;color:var(--teal)}
+.hidden{display:none!important}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--tealL);border-top-color:transparent;border-radius:50%;animation:sp 1s linear infinite;vertical-align:-4px;margin-right:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head><body>
+<div id="app">
+ <div class="top"><b>House of Hair - Photo Test</b><span>Photo se product pehchano (prototype)</span></div>
+ <div class="pad">
+  <div id="lock" class="card">
+    <h3>Owner PIN</h3>
+    <p class="small">Owner app wala hi PIN daalo.</p>
+    <input id="pin" type="password" placeholder="PIN" autocomplete="off">
+    <button class="btn full" onclick="unlock()">Kholo</button>
+    <div id="perr" class="msg err"></div>
+  </div>
+  <div id="boot" class="card hidden"><h3><span class="spin"></span>Model taiyaar ho raha hai</h3><div id="bootmsg" class="small">Pehli baar 10-20 second lag sakte hain...</div></div>
+  <div id="main" class="hidden">
+    <div class="modes">
+      <button id="mSell" class="on" onclick="setMode('sell')">Becho</button>
+      <button id="mIn" onclick="setMode('in')">Maal aaya</button>
+      <button id="mTeach" onclick="setMode('teach')">Sikhao</button>
+    </div>
+    <div class="card" id="camCard">
+      <h3 id="scanTitle">Product ko camera ke saamne dikhao</h3>
+      <video id="vid" autoplay playsinline muted></video>
+      <div class="live" id="live"></div>
+      <button id="camBtn" class="btn dark full" onclick="toggleCam()">Camera chalu karo</button>
+      <div class="small" style="margin-top:8px">Product ko achhi roshni me, camera se 1 foot door dikhao. Pehchane me 1-2 second lagenge.</div>
+    </div>
+    <div id="prodCard" class="card hidden"></div>
+    <div class="card" id="manCard">
+      <h3>Ya khud chuno</h3>
+      <div id="manList"></div>
+    </div>
+    <div id="teachCard" class="card hidden">
+      <h3>Naya product sikhao / aur photo do</h3>
+      <p class="small">Product camera ke saamne rakho aur "Photo lo" dabao. Har product ke 8-12 photo alag angle se lo.</p>
+      <label>Product</label>
+      <select id="tClass" onchange="tSw()"></select>
+      <input id="tNew" class="hidden" placeholder="Naye product ka naam (stock wala naam)">
+      <div id="tCounts" class="small" style="margin:6px 0"></div>
+      <button class="btn full" onclick="snapTeach()">Photo lo</button>
+    </div>
+    <div id="smsg" class="msg"></div>
+  </div>
+  <div id="stwrap" class="card hidden"><h3>Self-test</h3><div id="stout"></div></div>
+ </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/knn-classifier@1.2.6/dist/knn-classifier.min.js"></script>
+<script>
+const API='https://script.google.com/macros/s/AKfycbzjlukaAkZDCw11YE8kr-aFldhhcfts9eU2MuAqVoSGC57ShZ7pk7tmPLAwvz85bJtzsw/exec';
+const TRAIN={
+ 'Yellow tape':['train/yellow1.jpg','train/yellow2.jpg','train/yellow3.jpg','train/yellow4.jpg','train/yellow5.jpg'],
+ 'Black tape':['train/black1.jpg','train/black2.jpg','train/black3.jpg','train/black4.jpg','train/black5.jpg','train/black6.jpg'],
+ 'Hair serum':['train/serum1.jpg','train/serum2.jpg','train/serum3.jpg','train/serum4.jpg','train/serum5.jpg','train/serum6.jpg']
+};
+const TRAIN_VER='p1';
+const $=id=>document.getElementById(id);
+let PIN='',STOCK=[],MODE='sell',NET=null,KNN=null,CAM=false,STREAM=null,LOOP=null;
+let LASTLBL='',HITCOUNT=0,CARDOPEN=false,EXTRA={};
+const post=async o=>{o.pin=PIN;return await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)})).json()};
+function show(id,txt,cls){const e=$(id);e.className='msg '+cls;e.textContent=txt}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function classes(){const s={};Object.keys(TRAIN).forEach(k=>s[k]=1);Object.keys(EXTRA).forEach(k=>s[k]=1);return Object.keys(s)}
+async function unlock(){
+ const pin=$('pin').value.trim();if(!pin)return;$('perr').className='msg';
+ try{const r=await (await fetch(API+'?action=stock&pin='+encodeURIComponent(pin))).json();
+  if(!r.ok)return show('perr','Galat PIN.','err');
+  PIN=pin;try{localStorage.setItem('hohpin',pin)}catch(e){}
+  STOCK=r.rows||[];$('lock').classList.add('hidden');boot();
+ }catch(e){show('perr','Network problem.','err')}
+}
+async function refreshStock(){try{const r=await (await fetch(API+'?action=stock&pin='+encodeURIComponent(PIN))).json();if(r.ok)STOCK=r.rows||[]}catch(e){}}
+function findStock(name){const n=name.toLowerCase();return STOCK.find(r=>r.name.toLowerCase()===n)}
+function f32ToB64(arr){const b=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)}
+function b64ToF32(s){const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new Float32Array(b.buffer)}
+function knnToJSON(){const ds=KNN.getClassifierDataset();const o={};for(const l in ds){o[l]={shape:ds[l].shape,b64:f32ToB64(ds[l].dataSync())}}return o}
+function jsonToKNN(o){for(const l in o){const t=tf.tensor(b64ToF32(o[l].b64),o[l].shape);KNN.addExample(t,l);t.dispose()}}
+function boot(){
+ $('boot').classList.remove('hidden');
+ setTimeout(async()=>{
+  try{
+   if(typeof tf==='undefined'||typeof mobilenet==='undefined'){$('bootmsg').textContent='Library load nahi hui. Net check karke page dobara kholo.';return}
+   $('bootmsg').textContent='Vision model aa raha hai...';
+   await tf.ready();
+   NET=await mobilenet.load({version:2,alpha:0.75});
+   KNN=knnClassifier.create();
+   try{EXTRA=JSON.parse(localStorage.getItem('hohphoto_extra')||'{}')}catch(e){EXTRA={}}
+   const base=localStorage.getItem('hohphoto_base'),ver=localStorage.getItem('hohphoto_ver');
+   const force=location.search.indexOf('retrain')>=0;
+   if(base&&ver===TRAIN_VER&&!force){
+    $('bootmsg').textContent='Saved model khul raha hai...';
+    jsonToKNN(JSON.parse(base));
+   }else{
+    let done=0,total=0;Object.keys(TRAIN).forEach(k=>total+=TRAIN[k].length);
+    for(const label of Object.keys(TRAIN)){
+     for(const url of TRAIN[label]){
+      $('bootmsg').textContent='Photos se seekh raha hoon: '+label+' ('+(++done)+'/'+total+')';
+      const img=await loadImg(url);
+      const act=NET.infer(img,true);KNN.addExample(act,label);act.dispose();
+     }
+    }
+    try{localStorage.setItem('hohphoto_base',JSON.stringify(knnToJSON()));localStorage.setItem('hohphoto_ver',TRAIN_VER)}catch(e){}
+   }
+   for(const l in EXTRA){for(const b64 of EXTRA[l]){const a=b64ToF32(b64);const t=tf.tensor(a,[1,a.length]);KNN.addExample(t,l);t.dispose()}}
+   $('boot').classList.add('hidden');$('main').classList.remove('hidden');
+   renderMan();renderTeach();
+   if(location.search.indexOf('selftest')>=0)selftest();
+  }catch(e){$('bootmsg').textContent='Model load nahi hua: '+e}
+ },80);
+}
+function loadImg(url){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('photo nahi khuli: '+url));i.src=url})}
+function renderMan(){$('manList').innerHTML=classes().map(c=>'<button class="btn ghost" onclick="openCard(\''+esc(c)+'\',1)">'+esc(c)+'</button>').join('')}
+function renderTeach(){const cs=classes();$('tClass').innerHTML=cs.map(c=>'<option>'+esc(c)+'</option>').join('')+'<option value="__new">+ Naya product</option>';tCounts()}
+function tSw(){$('tNew').classList.toggle('hidden',$('tClass').value!=='__new')}
+function tClass_(){return $('tClass').value==='__new'?$('tNew').value.trim():$('tClass').value}
+function tCounts(){const cs=classes();$('tCounts').textContent=cs.map(c=>{const base=(TRAIN[c]||[]).length;const ex=(EXTRA[c]||[]).length;return c+': '+(base+ex)+' photo'}).join('  |  ')}
+function setMode(m){
+ MODE=m;['mSell','mIn','mTeach'].forEach(i=>$(i).className='');
+ $(m=='sell'?'mSell':m=='in'?'mIn':'mTeach').className='on';
+ $('scanTitle').textContent=m=='teach'?'Sikhane ke liye product dikhao':'Product ko camera ke saamne dikhao';
+ $('prodCard').classList.add('hidden');CARDOPEN=false;
+ $('teachCard').classList.toggle('hidden',m!='teach');
+ $('manCard').classList.toggle('hidden',m=='teach');
+}
+async function toggleCam(){
+ if(CAM){stopCam();return}
+ if(!NET){alert('Model abhi load ho raha hai, 1 minute ruko.');return}
+ try{
+  STREAM=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+  $('vid').srcObject=STREAM;CAM=true;$('camBtn').textContent='Camera band karo';
+  LOOP=setInterval(classifyOnce,700);
+ }catch(e){alert('Camera nahi khula: '+e)}
+}
+function stopCam(){if(LOOP)clearInterval(LOOP);LOOP=null;if(STREAM)STREAM.getTracks().forEach(t=>t.stop());STREAM=null;CAM=false;$('camBtn').textContent='Camera chalu karo';$('live').textContent=''}
+async function classifyOnce(){
+ if(!CAM||CARDOPEN||!KNN||MODE=='teach')return;
+ try{
+  const act=NET.infer($('vid'),true);
+  const n=KNN.getNumClasses();if(n<1){act.dispose();return}
+  const res=await KNN.predictClass(act,Math.min(5,Math.max(1,totalEx())));
+  act.dispose();
+  const conf=res.confidences[res.label]||0;
+  $('live').textContent=conf>=0.5?('Dikh raha hai: '+res.label+' ('+Math.round(conf*100)+'%)'):'...';
+  if(res.label===LASTLBL&&conf>=0.66)HITCOUNT++;else HITCOUNT=0;
+  LASTLBL=res.label;
+  if(HITCOUNT>=2){HITCOUNT=0;openCard(res.label,conf)}
+ }catch(e){}
+}
+function totalEx(){let t=0;Object.keys(TRAIN).forEach(k=>t+=TRAIN[k].length);Object.keys(EXTRA).forEach(k=>t+=EXTRA[k].length);return t}
+async function openCard(label,conf){
+ CARDOPEN=true;$('live').textContent='';
+ await refreshStock();
+ const it=findStock(label);
+ window._p={label:label,n:1,item:it||null};
+ const c=$('prodCard');c.classList.remove('hidden');
+ let h='<h3>'+esc(label)+'</h3>';
+ if(it)h+='<div class="rowline"><span>Price</span><b>&#8377;'+it.price+'</b></div><div class="rowline"><span>Stock me</span><b>'+it.qty+' '+esc(it.unit||'pcs')+'</b></div>';
+ else h+='<p class="small">Ye product stock sheet me nahi hai. Neeche price daal ke bana lo:</p><label>Price (&#8377;)</label><input id="cpr" type="number" min="0" placeholder="jaise 150">';
+ h+='<div class="qty"><button onclick="chQty(-1)">-</button><span id="qn">1</span><button onclick="chQty(1)">+</button></div>';
+ if(MODE=='sell'){
+  h+='<div class="rowline"><span>Total</span><b id="qtot" class="big">&#8377;'+(it?it.price:0)+'</b></div>';
+  h+='<button class="btn full" onclick="doSell()"'+(it&&it.qty<1?' disabled style="opacity:.5"':'')+'>Bech diya</button>';
+  if(it&&it.qty<1)h+='<div class="msg err" style="display:block">Stock khatam hai.</div>';
+ }else{
+  h+='<button class="btn full" onclick="doStockIn()">Stock me jodo</button>';
+ }
+ h+='<div style="height:8px"></div><button class="btn ghost" onclick="wrongPick()">Ye product nahi hai</button>';
+ h+='<button class="btn ghost" onclick="closeCard()">Phir se scan</button>';
+ c.innerHTML=h;
+}
+function wrongPick(){$('prodCard').classList.add('hidden');CARDOPEN=false;$('manCard').scrollIntoView({behavior:'smooth'})}
+function closeCard(){$('prodCard').classList.add('hidden');CARDOPEN=false;LASTLBL='';HITCOUNT=0}
+function chQty(d){const s=window._p;const mx=s.item?Math.max(99,s.item.qty):99;s.n=Math.max(1,Math.min(mx,s.n+d));$('qn').textContent=s.n;if($('qtot'))$('qtot').textContent='\u20B9'+(s.n*(s.item?s.item.price:(+$('cpr').value||0)))}
+async function ensureItem(){
+ const s=window._p;
+ if(s.item)return s.item;
+ const pr=+$('cpr').value||0;
+ const r=await post({action:'stockadd',name:s.label,price:pr,qty:0,min:0});
+ if(!r.ok&&r.error!='exists')throw new Error(r.error||'save fail');
+ await refreshStock();s.item=findStock(s.label);return s.item;
+}
+async function doSell(){
+ const s=window._p;$('prodCard').classList.add('hidden');show('smsg','Save ho raha hai...','info');
+ try{
+  const it=await ensureItem();
+  if(it.qty<s.n){show('smsg','Stock me sirf '+it.qty+' hai.','err');return}
+  const r=await post({action:'stockset',id:it.id,name:it.name,qty:it.qty-s.n});
+  if(r.ok){await refreshStock();show('smsg','Bik gaya: '+it.name+' x '+s.n+(it.price?' = \u20B9'+(s.n*it.price):'')+'. Stock: '+it.qty+' se '+(it.qty-s.n)+'.','ok')}
+  else show('smsg','Save nahi hua: '+(r.error||'?'),'err');
+ }catch(e){show('smsg','Save nahi hua: '+e.message,'err')}
+ CARDOPEN=false;
+}
+async function doStockIn(){
+ const s=window._p;$('prodCard').classList.add('hidden');show('smsg','Save ho raha hai...','info');
+ try{
+  const it=await ensureItem();
+  const r=await post({action:'stockset',id:it.id,name:it.name,qty:it.qty+s.n});
+  if(r.ok){await refreshStock();show('smsg','Stock badh gaya: '+it.name+' '+it.qty+' se '+(it.qty+s.n)+'.','ok')}
+  else show('smsg','Save nahi hua: '+(r.error||'?'),'err');
+ }catch(e){show('smsg','Save nahi hua: '+e.message,'err')}
+ CARDOPEN=false;
+}
+async function snapTeach(){
+ if(!CAM){alert('Pehle camera chalu karo.');return}
+ const label=tClass_();
+ if(!label){show('smsg','Product ka naam daalo.','err');return}
+ const act=NET.infer($('vid'),true);
+ const b64=f32ToB64(act.dataSync());act.dispose();
+ if(!EXTRA[label])EXTRA[label]=[];
+ EXTRA[label].push(b64);
+ try{localStorage.setItem('hohphoto_extra',JSON.stringify(EXTRA))}catch(e){show('smsg','Phone ki memory bhar gayi, photo save nahi hua.','err');return}
+ const a2=b64ToF32(b64);const t=tf.tensor(a2,[1,a2.length]);KNN.addExample(t,label);t.dispose();
+ tCounts();renderMan();renderTeach();
+ show('smsg',label+' ke liye photo juda (kul '+((TRAIN[label]||[]).length+EXTRA[label].length)+'). Aur angle se lo.','ok');
+}
+async function selftest(){
+ $('stwrap').classList.remove('hidden');const o=$('stout');o.textContent='running...';
+ const lines=[];let pass=0,tot=0;
+ for(const label of Object.keys(TRAIN)){
+  for(const url of TRAIN[label]){
+   tot++;
+   try{
+    const img=await loadImg(url+'?ts='+Date.now());
+    const act=NET.infer(img,true);
+    const res=await KNN.predictClass(act,Math.min(5,totalEx()));act.dispose();
+    const ok=res.label===label;if(ok)pass++;
+    lines.push((ok?'PASS':'GALAT')+' | '+url.split('/').pop()+' | socha: '+res.label+' ('+Math.round((res.confidences[res.label]||0)*100)+'%)'+(ok?'':' | asli: '+label));
+   }catch(e){lines.push('FAIL | '+url+' | '+e.message)}
+  }
+ }
+ o.textContent='SELF-TEST: '+pass+'/'+tot+' sahi\n'+lines.join('\n');
+}
+if(API){try{const sp=localStorage.getItem('hohpin');if(sp){$('pin').value=sp;unlock()}}catch(e){}}
+</script></body></html>
