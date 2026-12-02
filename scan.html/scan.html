@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
+<title>HoH Scan Prototype</title>
+<style>
+:root{--navy:#14243A;--teal:#159A83;--tealL:#3fd1b6;--off:#F4F6FA;--slate:#5B6B80}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#dfe4ec;color:var(--navy);line-height:1.45}
+#app{max-width:480px;margin:auto;min-height:100vh;background:var(--off);padding-bottom:40px}
+.top{background:var(--navy);color:#fff;padding:14px 18px;position:sticky;top:0;z-index:5}
+.top b{font-size:17px}.top span{display:block;font-size:12px;color:var(--tealL)}
+.pad{padding:16px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(20,36,58,.07);margin-bottom:14px}
+.btn{display:inline-block;padding:13px 18px;border-radius:12px;font-weight:700;border:0;font-size:15px;cursor:pointer;font-family:inherit;background:var(--teal);color:#fff}
+.btn.full{display:block;width:100%;text-align:center}
+.btn.dark{background:var(--navy)}
+input,select{width:100%;padding:12px;border:1.5px solid #d4dae4;border-radius:10px;font-size:16px;font-family:inherit;margin-bottom:10px;background:#fff}
+label{font-size:13px;color:var(--slate);display:block;margin:6px 0 4px}
+label.rad{display:block;font-size:14.5px;color:var(--navy);margin:8px 0}
+label.rad input{width:auto;margin:0 8px 0 0}
+.modes{display:flex;gap:8px;margin-bottom:14px}
+.modes button{flex:1;padding:12px;border-radius:12px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:700;font-size:15px;cursor:pointer}
+.modes button.on{background:var(--navy);color:#fff}
+#reader{width:100%;border-radius:12px;overflow:hidden;background:#0b1626;min-height:8px}
+.msg{font-size:14px;padding:10px;border-radius:10px;margin:10px 0;display:none}
+.msg.ok{display:block;background:#e2f6ef;color:#0c6b52}
+.msg.err{display:block;background:#fde8e8;color:#a33}
+.msg.info{display:block;background:#eaf0fb;color:#26467c}
+.big{font-size:26px;font-weight:800}
+.rowline{display:flex;justify-content:space-between;padding:6px 0;font-size:15.5px}
+.qty{display:flex;align-items:center;gap:14px;justify-content:center;margin:12px 0}
+.qty button{width:46px;height:46px;border-radius:50%;border:0;background:var(--navy);color:#fff;font-size:22px;font-weight:800;cursor:pointer}
+.qty span{font-size:26px;font-weight:800;min-width:44px;text-align:center}
+.small{font-size:12.5px;color:var(--slate)}
+#stout{white-space:pre-wrap;font-family:monospace;font-size:13px;background:#0b1626;color:#7ee2b8;padding:12px;border-radius:10px}
+h3{font-size:16px;margin-bottom:8px;color:var(--teal)}
+.hidden{display:none!important}
+</style>
+</head><body>
+<div id="app">
+ <div class="top"><b>House of Hair - Scan Test</b><span>Barcode prototype (abhi app se alag hai)</span></div>
+ <div class="pad">
+  <div id="lock" class="card">
+    <h3>Owner PIN</h3>
+    <p class="small">Owner app wala hi PIN daalo.</p>
+    <input id="pin" type="password" placeholder="PIN" autocomplete="off">
+    <button class="btn full" onclick="unlock()">Kholo</button>
+    <div id="perr" class="msg err"></div>
+  </div>
+  <div id="main" class="hidden">
+    <div class="modes">
+      <button id="mSell" class="on" onclick="setMode('sell')">Becho</button>
+      <button id="mAdd" onclick="setMode('add')">Naya / Jodo</button>
+    </div>
+    <div class="card">
+      <h3 id="scanTitle">Product ka barcode scan karo</h3>
+      <div id="reader"></div>
+      <div style="height:10px"></div>
+      <button id="camBtn" class="btn dark full" onclick="toggleCam()">Camera chalu karo</button>
+      <div class="small" style="margin-top:8px">Company ka printed barcode (EAN/UPC/Code-128) ya QR code, dono chalega. Camera permission maange to Allow karna. Barcode ko box ke beech me lao, thoda door se.</div>
+      <label>Ya barcode number type karke test karo:</label>
+      <div style="display:flex;gap:8px"><input id="manual" placeholder="jaise 8901234567890" style="margin-bottom:0"><button class="btn" onclick="handleCode($('manual').value)">Khojo</button></div>
+    </div>
+    <div id="sellCard" class="card hidden"></div>
+    <div id="addCard" class="card hidden"></div>
+    <div id="smsg" class="msg"></div>
+  </div>
+  <div id="stwrap" class="card hidden"><h3>Self-test</h3><div id="stout"></div></div>
+  <div id="streader" style="position:absolute;left:-9999px;top:0;width:320px;height:10px;overflow:hidden"></div>
+ </div>
+</div>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script>
+const API='https://script.google.com/macros/s/AKfycbzjlukaAkZDCw11YE8kr-aFldhhcfts9eU2MuAqVoSGC57ShZ7pk7tmPLAwvz85bJtzsw/exec';
+const $=id=>document.getElementById(id);
+let PIN='',STOCK=[],MODE='sell',SC=null,CAM=false,LAST={code:'',t:0};
+const FMTS=()=>[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.CODE_93,Html5QrcodeSupportedFormats.CODABAR,Html5QrcodeSupportedFormats.ITF,Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.DATA_MATRIX];
+const post=async o=>{o.pin=PIN;return await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)})).json()};
+function show(id,txt,cls){const e=$(id);e.className='msg '+cls;e.textContent=txt}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+async function unlock(){
+  const pin=$('pin').value.trim();if(!pin)return;
+  $('perr').className='msg';
+  try{const r=await (await fetch(API+'?action=stock&pin='+encodeURIComponent(pin))).json();
+    if(!r.ok)return show('perr','Galat PIN.','err');
+    PIN=pin;try{localStorage.setItem('hohpin',pin)}catch(e){}
+    STOCK=r.rows||[];
+    $('lock').classList.add('hidden');$('main').classList.remove('hidden');
+  }catch(e){show('perr','Network problem.','err')}
+}
+async function refreshStock(){try{const r=await (await fetch(API+'?action=stock&pin='+encodeURIComponent(PIN))).json();if(r.ok)STOCK=r.rows||[]}catch(e){}}
+function setMode(m){MODE=m;$('mSell').className=m=='sell'?'on':'';$('mAdd').className=m=='add'?'on':'';
+ $('scanTitle').textContent=m=='sell'?'Bechne ke liye product ka barcode scan karo':'Naye product ka barcode scan karo';
+ $('sellCard').classList.add('hidden');$('addCard').classList.add('hidden');}
+async function toggleCam(){
+ if(CAM){try{await SC.stop()}catch(e){}CAM=false;$('camBtn').textContent='Camera chalu karo';return}
+ if(typeof Html5Qrcode==='undefined'){alert('Scanner library load nahi hui. Net check karo.');return}
+ if(!SC)SC=new Html5Qrcode('reader',{formatsToSupport:FMTS(),verbose:false});
+ try{
+  await SC.start({facingMode:'environment'},{fps:10,qrbox:function(w,h){return{width:Math.min(300,Math.floor(w*0.92)),height:150}},aspectRatio:1.4},function(t){handleCode(t)},function(){});
+  CAM=true;$('camBtn').textContent='Camera band karo';
+ }catch(e){alert('Camera nahi khula: '+e)}
+}
+async function handleCode(code){
+ code=String(code||'').trim();if(!code)return;
+ const now=Date.now();if(code===LAST.code&&now-LAST.t<2500)return;LAST={code:code,t:now};
+ if(CAM){try{await SC.stop()}catch(e){}CAM=false;$('camBtn').textContent='Camera chalu karo'}
+ await refreshStock();
+ const it=STOCK.find(r=>r.barcode===code);
+ if(MODE=='sell')showSell(code,it);else showAdd(code,it);
+}
+function showSell(code,it){
+ $('addCard').classList.add('hidden');const c=$('sellCard');c.classList.remove('hidden');
+ if(!it){c.innerHTML='<h3>Ye barcode linked nahi hai</h3><p class="small">Barcode <b>'+esc(code)+'</b> kisi product se juda nahi. Pehle isse kisi product se jodo.</p><button class="btn full" onclick="setMode(\'add\');showAdd(\''+esc(code)+'\',null)">Is barcode ko abhi jodo</button>';return}
+ window._sell={id:it.id,name:it.name,price:it.price,qty:it.qty,n:1};
+ c.innerHTML='<h3>'+esc(it.name)+'</h3>'
+  +'<div class="rowline"><span>Price</span><b>&#8377;'+it.price+'</b></div>'
+  +'<div class="rowline"><span>Stock me</span><b>'+it.qty+' '+esc(it.unit||'pcs')+'</b></div>'
+  +'<div class="qty"><button onclick="chQty(-1)">-</button><span id="qn">1</span><button onclick="chQty(1)">+</button></div>'
+  +'<div class="rowline"><span>Total</span><b id="qtot" class="big">&#8377;'+it.price+'</b></div>'
+  +'<button class="btn full" onclick="doSell()"'+(it.qty<1?' disabled style="opacity:.5"':'')+'>Bech diya</button>'
+  +(it.qty<1?'<div class="msg err" style="display:block">Stock khatam hai.</div>':'');
+}
+function chQty(d){const s=window._sell;s.n=Math.max(1,Math.min(s.qty,s.n+d));$('qn').textContent=s.n;$('qtot').textContent='\u20B9'+(s.n*s.price)}
+async function doSell(){
+ const s=window._sell;$('sellCard').classList.add('hidden');show('smsg','Save ho raha hai...','info');
+ const r=await post({action:'stockset',id:s.id,name:s.name,qty:s.qty-s.n});
+ if(r.ok){await refreshStock();show('smsg','Bik gaya: '+s.name+' x '+s.n+' = \u20B9'+(s.n*s.price)+'. Stock: '+s.qty+' se '+(s.qty-s.n)+' ho gaya.','ok')}
+ else show('smsg','Save nahi hua: '+(r.error||'?'),'err');
+}
+function showAdd(code,it){
+ $('sellCard').classList.add('hidden');const c=$('addCard');c.classList.remove('hidden');
+ if(it){c.innerHTML='<h3>Pehle se juda hai</h3><p class="small">Barcode <b>'+esc(code)+'</b> pehle se <b>'+esc(it.name)+'</b> (&#8377;'+it.price+', stock '+it.qty+') se juda hai. Stock badhana ho to Owner app ke Stock tab se karo.</p>';return}
+ const unlinked=STOCK.filter(r=>!r.barcode);
+ const opts=unlinked.map(r=>'<option value="'+r.id+'" data-n="'+esc(r.name)+'">'+esc(r.name)+' (stock '+r.qty+')</option>').join('');
+ c.innerHTML='<h3>Naya barcode: '+esc(code)+'</h3>'
+  +'<label class="rad"><input type="radio" name="ak" id="akNew" checked onchange="akSw()"> Naya product banao</label>'
+  +(unlinked.length?'<label class="rad"><input type="radio" name="ak" id="akLink" onchange="akSw()"> Stock ke purane product se jodo</label>':'')
+  +'<div id="fNew">'
+  +'<label>Product ka naam</label><input id="anm" placeholder="jaise Serum 100ml">'
+  +'<label>Price (&#8377;)</label><input id="apr" type="number" min="0" placeholder="jaise 450">'
+  +'<label>Kitne piece hain abhi</label><input id="aqy" type="number" min="0" value="1">'
+  +'<label>Kam stock alert (optional)</label><input id="amn" type="number" min="0" value="0">'
+  +'</div>'
+  +(unlinked.length?'<div id="fLink" class="hidden"><label>Product chuno</label><select id="alk">'+opts+'</select>'
+  +'<label>Price (&#8377;) (optional)</label><input id="alpr" type="number" min="0" placeholder="khali chhodo to purana hi rahega"></div>':'')
+  +'<button class="btn full" onclick="doAdd(\''+esc(code)+'\')">Save karo</button>';
+}
+function akSw(){const link=$('akLink')&&$('akLink').checked;$('fNew').classList.toggle('hidden',link);if($('fLink'))$('fLink').classList.toggle('hidden',!link)}
+async function doAdd(code){
+ const link=$('akLink')&&$('akLink').checked;show('smsg','Save ho raha hai...','info');let r;
+ if(link){const sel=$('alk');const id=+sel.value;const nm=sel.options[sel.selectedIndex].getAttribute('data-n');
+  const o={action:'stockedit',id:id,name:nm,barcode:code};if($('alpr').value!=='')o.price=+$('alpr').value;r=await post(o);}
+ else{const nm=$('anm').value.trim();if(!nm){show('smsg','Product ka naam daalo.','err');return}
+  r=await post({action:'stockadd',name:nm,price:+$('apr').value||0,qty:+$('aqy').value||0,min:+$('amn').value||0,barcode:code});}
+ if(r.ok){await refreshStock();$('addCard').classList.add('hidden');show('smsg','Save ho gaya! Ab "Becho" mode me wahi barcode scan karo, price aur stock aa jayega.','ok')}
+ else show('smsg','Save nahi hua: '+(r.error=='barcode exists'?'ye barcode kisi aur product pe juda hai':(r.error=='exists'?'ye naam pehle se hai':(r.error||'?'))),'err');
+}
+async function selftest(){
+ $('stwrap').classList.remove('hidden');const o=$('stout');o.textContent='running...';
+ const lines=[];
+ if(typeof Html5Qrcode==='undefined'){o.textContent='FAIL: html5-qrcode library load nahi hui (CDN)';return}
+ if(typeof JsBarcode==='undefined'){o.textContent='FAIL: JsBarcode library load nahi hui (CDN)';return}
+ const tests=[['EAN13','5901234123457','EAN-13 (company printed barcode jaisa)'],['UPC','012345678905','UPC-A'],['CODE128','HOH123456','Code-128']];
+ for(const t of tests){
+  const fmt=t[0],val=t[1],label=t[2];
+  try{
+   const cv=document.createElement('canvas');
+   JsBarcode(cv,val,{format:fmt,displayValue:true,margin:24,width:3,height:130,background:'#ffffff'});
+   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+   const f=new File([blob],'t.png',{type:'image/png'});
+   const sc=new Html5Qrcode('streader',{formatsToSupport:FMTS(),verbose:false});
+   const dec=await sc.scanFile(f,false);
+   const norm=function(x){return String(x).replace(/^0+(?=\d)/,'')};
+   lines.push((norm(dec)===norm(val)?'PASS':'MISMATCH')+' | '+label+' | decoded: '+dec);
+  }catch(e){lines.push('FAIL | '+label+' | '+e)}
+ }
+ o.textContent='SELF-TEST (image se decode, camera ke bina):\n'+lines.join('\n');
+}
+if(location.search.indexOf('selftest')>=0){window.addEventListener('load',function(){setTimeout(selftest,700)})}
+if(API){try{const sp=localStorage.getItem('hohpin');if(sp){$('pin').value=sp;unlock()}}catch(e){}}
+</script></body></html>
