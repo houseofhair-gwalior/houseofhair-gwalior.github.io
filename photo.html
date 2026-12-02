@@ -93,7 +93,7 @@ const TRAIN={
  'Black tape':['train/black1.jpg','train/black2.jpg','train/black3.jpg','train/black4.jpg','train/black5.jpg','train/black6.jpg'],
  'Hair serum':['train/serum1.jpg','train/serum2.jpg','train/serum3.jpg','train/serum4.jpg','train/serum5.jpg','train/serum6.jpg']
 };
-const TRAIN_VER='p2';
+const TRAIN_VER='p3';
 const $=id=>document.getElementById(id);
 let PIN='',STOCK=[],MODE='sell',NET=null,KNN=null,CAM=false,STREAM=null,LOOP=null,BOOTED=false;
 let LASTLBL='',HITCOUNT=0,CARDOPEN=false,EXTRA={};
@@ -114,7 +114,7 @@ function findStock(name){const n=name.toLowerCase();return STOCK.find(r=>r.name.
 function f32ToB64(arr){const b=new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength);let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)}
 function b64ToF32(s){const bin=atob(s);const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new Float32Array(b.buffer)}
 function knnToJSON(){const ds=KNN.getClassifierDataset();const o={};for(const l in ds){o[l]={shape:ds[l].shape,b64:f32ToB64(ds[l].dataSync())}}return o}
-function jsonToKNN(o){for(const l in o){const t=tf.tensor(b64ToF32(o[l].b64),o[l].shape);KNN.addExample(t,l);t.dispose()}}
+function jsonToKNN(o){for(const l in o){const a=b64ToF32(o[l].b64);const d=o[l].shape[1];const n=o[l].shape[0];for(let i=0;i<n;i++){const t=tf.tensor(a.slice(i*d,(i+1)*d),[1,d]);KNN.addExample(t,l);t.dispose()}}}
 function boot(){
  if(BOOTED)return;BOOTED=true;
  $('boot').classList.remove('hidden');
