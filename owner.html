@@ -120,7 +120,7 @@ const today=new Date();
 const lab=m=>{let h=Math.floor(m/60),mm=m%60,ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+ap};
 const store=()=>JSON.parse(localStorage.getItem('hoh')||'{}');
 let PIN='';
-function view(v){['book','visits','subs','stock','photo','staff'].forEach(x=>$('v-'+x).style.display=x==v?'block':'none');{const f=$('pfrm');if(f){if(v=='photo'){if(!f.getAttribute('src'))f.setAttribute('src','photo.html?v=o1')}else if(f.getAttribute('src'))f.removeAttribute('src')}}document.querySelectorAll('#onav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));if(v=='subs')loadSubs();if(v=='visits')initVisits();if(v=='stock')loadStock();if(v=='staff')loadStaff()}
+function view(v){['book','visits','subs','stock','photo','staff'].forEach(x=>$('v-'+x).style.display=x==v?'block':'none');{const f=$('pfrm');if(f){if(v=='photo'){if(!f.getAttribute('src'))f.setAttribute('src','photo.html?v=p3')}else if(f.getAttribute('src'))f.removeAttribute('src')}}document.querySelectorAll('#onav button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));if(v=='subs')loadSubs();if(v=='visits')initVisits();if(v=='stock')loadStock();if(v=='staff')loadStaff()}
 function lockIt(){PIN='';try{localStorage.removeItem('hohpin')}catch(e){}$('onav').style.display='none';$('pin').value='';$('lock').style.display='block';$('admin').style.display='none'}
 async function unlock(){const pin=$('pin').value;
  if(!API){if(pin!=='1234')return $('perr').textContent='Galat PIN.';$('perr').textContent='';$('lock').style.display='none';$('admin').style.display='block';renderAdmin();return}
